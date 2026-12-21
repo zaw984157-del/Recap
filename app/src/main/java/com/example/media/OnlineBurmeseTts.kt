@@ -415,7 +415,7 @@ object OnlineBurmeseTts {
             intArrayOf(0xBED20560.toInt(), 0x3C3C74F3),
             intArrayOf(0x89F9C9F8.toInt(), 0xD2D14B61.toInt()),
             intArrayOf(0x35FA38C6, 0xBB04A2C1.toInt()),
-            intArrayOf(0xCB49E3C6.toInt(), 0xC5626167)
+            intArrayOf(0xCB49E3C6.toInt(), 0xC5626167.toInt())
         )
         val shaBuf = ByteBuffer.wrap(shaDigest).order(ByteOrder.LITTLE_ENDIAN)
         val keyA = shaBuf.getInt(0) or 1
