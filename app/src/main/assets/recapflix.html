@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>RecapFlix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&family=Noto+Sans+Myanmar:wght@400;600;800&family=Noto+Serif+Myanmar:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0d0b09;--panel:#1a1512;--panel2:#241c17;--line:#3a2d24;--txt:#f5efe9;--mut:#b8a99b;--org:#ff7a00;--grn:#0a9d6c;--red:#ff4d6d}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:"Padauk","Noto Sans Myanmar",system-ui,sans-serif;padding-bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px}
+.wrap{max-width:980px;margin:0 auto;padding:0 12px}
+header{position:sticky;top:0;z-index:40;background:rgba(13,11,9,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hbar{display:flex;align-items:center;gap:8px;padding:10px 0}
+.logo{font-size:21px;font-weight:800;letter-spacing:.2px;flex:1;white-space:nowrap}
+.logo b{color:var(--org)}
+.iconbtn{width:44px;height:44px;border-radius:13px;background:var(--panel);display:grid;place-items:center;font-size:20px;flex:none}
+select,input[type=text],input[type=number],textarea{background:#100d0b;border:1px solid var(--line);border-radius:13px;padding:11px 12px;width:100%}
+select{width:auto}
+.badge{border:2px solid #6b5847;border-radius:999px;padding:7px 12px;font-weight:700;flex:none}
+.rainbow{border:2px solid transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(90deg,#ff3b30,#ff9500,#34c759,#00c7be,#0a84ff,#bf5af2) border-box;border-radius:16px}
+.create{background:linear-gradient(90deg,#5a2b00,#3a1d2e);padding:9px 14px;font-weight:800;color:#ffb26b;flex:none}
+.notice{margin:12px 0 8px;padding:13px 15px;font-size:16px;line-height:1.55}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.step{padding:11px 4px;font-weight:800;font-size:16px;color:var(--txt)}
+.step.on{background:linear-gradient(#3a2410,#3a2410) padding-box,linear-gradient(90deg,#ff3b30,#ff9500,#34c759,#00c7be,#0a84ff,#bf5af2) border-box;color:#ffb26b}
+.step.done{color:#5ee0a8}
+.progress{height:5px;border-radius:99px;background:#2b211b;overflow:hidden;margin:4px 0 10px}
+.progress i{display:block;height:100%;width:25%;background:linear-gradient(90deg,#ff3b30,#ff9500,#34c759,#00c7be);transition:width .3s}
+.status{border:1px solid #7a4a12;background:#2a1a08;color:#ffb26b;border-radius:13px;padding:11px 14px;margin-bottom:12px;line-height:1.5}
+.status.ok{border-color:#0a6b4a;background:#06281c;color:#7de8bc}
+.status.err{border-color:#8a2438;background:#2c0d15;color:#ff9db0}
+.preview{position:relative;background:#000;border-radius:8px;overflow:hidden;aspect-ratio:16/9;max-height:62vh;width:100%}
+.preview video{width:100%;height:100%;object-fit:contain;display:block;transform-origin:center}
+.corner{position:absolute;width:22px;height:22px;border-color:var(--org);border-style:solid;z-index:3;pointer-events:none}
+.c1{top:8px;left:8px;border-width:3px 0 0 3px}.c2{top:8px;right:8px;border-width:3px 3px 0 0}
+.c3{bottom:8px;left:8px;border-width:0 0 3px 3px}.c4{bottom:8px;right:8px;border-width:0 3px 3px 0}
+.pvlabel{position:absolute;top:14px;left:18px;letter-spacing:2px;font-size:13px;color:#ddd;z-index:3}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;cursor:pointer;z-index:2}
+.empty .big{font-size:clamp(22px,5.5vw,38px);font-weight:800;line-height:1.35}
+.empty .sub{color:#cfc4b8;font-size:17px}
+.clap{width:74px;height:58px}
+.suboverlay{position:absolute;left:4%;right:4%;bottom:6%;text-align:center;z-index:4;pointer-events:none;font-weight:700;line-height:1.45;text-shadow:0 2px 3px #000,0 0 6px #000}
+.suboverlay span{background:rgba(0,0,0,.55);padding:2px 10px;border-radius:8px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.controls{display:flex;align-items:center;gap:10px;padding:12px 2px 4px;flex-wrap:wrap}
+.controls .chip{margin-left:auto}
+.panel{scroll-margin-top:84px}
+.play{width:52px;height:52px;border-radius:50%;border:0;background:var(--org);color:#fff;font-size:20px;flex:none}
+.controls input[type=range]{flex:1 1 90px;min-width:90px;accent-color:var(--org);height:36px}
+.time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:700}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px 15px;margin:14px 0}
+.panel h2{margin:0 0 6px;font-size:22px}
+.panel h3{margin:18px 0 8px;font-size:18px}
+.mut{color:var(--mut);line-height:1.6}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.btn{border:0;border-radius:15px;padding:13px 16px;font-weight:800;background:var(--panel2);border:1px solid var(--line)}
+.btn.primary{background:var(--org);color:#fff;border-color:var(--org)}
+.btn.green{background:var(--grn);color:#fff;border-color:var(--grn)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+textarea{min-height:130px;line-height:1.6;resize:vertical}
+.cue{display:flex;gap:8px;align-items:flex-start;background:#120e0c;border:1px solid var(--line);border-radius:14px;padding:9px;margin:8px 0}
+.cue .t{flex:none;background:#000;color:#ffb26b;border-radius:9px;padding:8px;font-variant-numeric:tabular-nums;font-size:14px}
+.cue textarea{min-height:48px;padding:8px}
+.cue .del{flex:none;width:44px;border:0;background:transparent;color:#ff8fa3;font-size:19px}
+.voicegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.voice{padding:16px 12px;text-align:left;color:var(--txt)}
+.voice.on{background:linear-gradient(#33200e,#33200e) padding-box,linear-gradient(90deg,#ff3b30,#ff9500,#34c759,#00c7be,#0a84ff,#bf5af2) border-box}
+.voice .nm{font-size:21px;font-weight:800}
+label.f{display:block;margin:12px 0 5px;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--org);height:36px}
+.swatches{display:flex;gap:9px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid #444}
+.sw.on{border-color:#fff;outline:2px solid var(--org)}
+audio{width:100%;margin:10px 0}
+video.out{width:100%;border-radius:14px;background:#000;margin:10px 0}
+.hidden{display:none!important}
+.warn{border:1px solid #7a4a12;background:#2a1a08;color:#ffd2a1;border-radius:13px;padding:12px 14px;line-height:1.6;margin:10px 0}
+.good{border:1px solid #0a6b4a;background:#06281c;color:#9deecd;border-radius:13px;padding:12px 14px;line-height:1.6;margin:10px 0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.tab{padding:14px 8px;font-weight:800;color:var(--txt)}
+.tab.on{background:linear-gradient(#33200e,#33200e) padding-box,linear-gradient(90deg,#ff3b30,#ff9500,#34c759,#00c7be,#0a84ff,#bf5af2) border-box;color:#ffb26b}
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(13,11,9,.97);border-top:1px solid var(--line);padding:8px 8px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.tools{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:980px;margin:0 auto}
+.tool{padding:8px 2px 6px;color:var(--txt);font-size:12.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:14px}
+.tool svg{width:23px;height:23px;stroke:#ffb26b;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tool.on{color:#ffb26b}
+.flowline{text-align:center;color:var(--mut);font-size:13px;margin-top:6px}
+@media(max-width:560px){.logo{font-size:18px}.create{display:none}.voicegrid{grid-template-columns:1fr 1fr}.step{font-size:14.5px}.tool{font-size:11px}}
+</style>
+</head>
+<body>
+<header><div class="wrap hbar">
+  <button class="iconbtn rainbow" aria-label="Menu" onclick="goStep(1)">☰</button>
+  <div class="logo">Recap<b>Flix</b></div>
+  <select id="resSel" aria-label="Resolution"><option value="480">480p</option><option value="720" selected>720p</option><option value="1080">1080p</option></select>
+  <div class="badge" id="stepBadge">1/4</div>
+  <button class="create rainbow" onclick="goStep(4)">✦ ဖန်တီးမယ်</button>
+</div></header>
+
+<main class="wrap">
+  <div class="notice rainbow">Video နဲ့ SRT ရွေးပြီး Generate နှိပ်ပါ။<br>အင်တာနက် လိုပါတယ် (Edge အသံ အခမဲ့)။ Key မလို · Watermark မပါ။</div>
+  <nav class="steps" id="stepsNav">
+    <button class="step rainbow on" data-step="1" onclick="goStep(1)">1 ဗီဒီယို</button>
+    <button class="step rainbow" data-step="2" onclick="goStep(2)">2 SRT</button>
+    <button class="step rainbow" data-step="3" onclick="goStep(3)">3 အသံ</button>
+    <button class="step rainbow" data-step="4" onclick="goStep(4)">4 အပြီး</button>
+  </nav>
+  <div class="progress"><i id="progBar"></i></div>
+  <div class="status" id="status">Video နဲ့ SRT ရွေးပြီး Generate နှိပ်ပါ။</div>
+
+  <section class="preview" id="previewBox">
+    <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+    <div class="pvlabel">PREVIEW</div>
+    <video id="vid" playsinline preload="metadata"></video>
+    <div class="empty" id="emptyBox" onclick="document.getElementById('videoFile').click()">
+      <svg class="clap" viewBox="0 0 80 62" aria-hidden="true"><rect x="6" y="24" width="68" height="34" rx="3" fill="none" stroke="#ccc" stroke-width="3"/><path d="M8 24 L14 8 L76 16 L74 26 Z" fill="none" stroke="#ccc" stroke-width="3"/><path d="M22 11 L28 24 M40 13 L46 25 M58 15 L64 26" stroke="#ccc" stroke-width="3"/><path d="M16 36h48M16 46h48" stroke="#888" stroke-width="3"/></svg>
+      <div class="big">ဒီနေရာ နှိပ်ပြီး ဗီဒီယို ရွေးပါ</div>
+      <div class="sub">MP4 ဖိုင် · 📁 ဖိုင် ရွေးမည်</div>
+    </div>
+    <div class="suboverlay" id="subOverlay"><span id="subText"></span></div>
+  </section>
+  <div class="controls">
+    <button class="play" id="playBtn" aria-label="Play / Pause">▶</button>
+    <span class="time" id="timeLbl">00:00 / 00:00</span>
+    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek">
+    <button class="chip" onclick="document.getElementById('videoFile').click()">× ဗီဒီယို ပြောင်းမယ်</button>
+  </div>
+  <div class="mut" id="videoInfo">Video မရွေးရသေးပါ</div>
+  <div class="chips">
+    <button class="chip" onclick="openTool('srtgen')">🎬 SRT ထုတ်ရန်</button>
+    <button class="chip" onclick="openTool('lang')">ℹ အသုံးပြုနည်း</button>
+    <button class="chip" onclick="openTool('srtgen')">📝 SRT Prompt PRO</button>
+    <button class="chip" onclick="openTool('voice')">🎙 အသံ စမ်းမယ်</button>
+  </div>
+  <input type="file" id="videoFile" accept="video/*,.mp4,.mov,.webm,.mkv" class="hidden">
+  <input type="file" id="srtFile" accept=".srt,.vtt,.txt,text/plain" class="hidden">
+  <input type="file" id="genFile" accept="video/*,audio/*" class="hidden">
+
+  <!-- STEP 1 -->
+  <section class="panel" id="panel1">
+    <h2>အဆင့် ၁ — ဗီဒီယို ရွေးပါ</h2>
+    <p class="mut">ဖုန်းထဲက MP4 Video ကို ရွေးပါ။ Video က ဖုန်းထဲမှာပဲ နေပြီး ဘယ်ကိုမှ Upload မလုပ်ပါဘူး။</p>
+    <button class="btn primary" style="width:100%" onclick="document.getElementById('videoFile').click()">📁 Video ဖိုင် ရွေးမယ်</button>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" onclick="openTool('zoom')">🔍 Zoom ချိန်မယ်</button>
+      <button class="btn" onclick="openTool('effects')">✨ Effects</button>
+    </div>
+    <button class="btn green" style="width:100%;margin-top:10px" onclick="goStep(2)">နောက်တစ်ဆင့် — SRT →</button>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="panel hidden" id="panel2">
+    <h2>အဆင့် ၂ — SRT Subtitle</h2>
+    <p class="mut">SRT ဖိုင် တင်ပါ၊ ဒါမှမဟုတ် SRT စာသား ကူးထည့်ပါ။ SRT မရှိရင် အောက်ဘားက <b>SRT ထုတ်</b> Tool နဲ့ အရင် ထုတ်ပါ။</p>
+    <div class="row">
+      <button class="btn primary" onclick="document.getElementById('srtFile').click()">📁 SRT ဖိုင် တင်မယ်</button>
+      <button class="btn" onclick="openTool('srtgen')">✦ SRT ထုတ်မယ်</button>
+    </div>
+    <label class="f" for="srtPaste">SRT စာသား ကူးထည့်ရန်</label>
+    <textarea id="srtPaste" placeholder="1&#10;00:00:00,000 --&gt; 00:00:03,000&#10;ဒီနေရာမှာ စာသား..."></textarea>
+    <button class="btn" style="width:100%;margin-top:9px" onclick="parsePasted()">ကူးထည့်ထားတဲ့ SRT ကို သုံးမယ်</button>
+    <h3>ဘာသာပြန်မယ် (အခမဲ့)</h3>
+    <div class="row">
+      <select id="srcLang" style="flex:1"><option value="en">English</option><option value="my">မြန်မာ</option><option value="th">ထိုင်း</option><option value="ko">ကိုရီးယား</option><option value="ja">ဂျပန်</option><option value="zh-CN">တရုတ်</option><option value="hi">ဟိန္ဒီ</option></select>
+      <span style="flex:none">→</span>
+      <select id="dstLang" style="flex:1"><option value="my" selected>မြန်မာ</option><option value="en">English</option><option value="th">ထိုင်း</option></select>
+    </div>
+    <button class="btn" id="translateBtn" style="width:100%;margin-top:9px" onclick="translateCues()">🌐 မြန်မာ ဘာသာပြန်မယ်</button>
+    <h3 id="cueCount">စာကြောင်း 0 ကြောင်း</h3>
+    <div id="cueList"></div>
+    <div class="row">
+      <button class="btn" onclick="addCue()">＋ စာကြောင်း ထည့်မယ်</button>
+      <button class="btn green" onclick="downloadSRT()">⬇ .srt ဒေါင်းမယ်</button>
+      <button class="btn" onclick="copySRT()">⧉ SRT ကူးမယ်</button>
+    </div>
+    <button class="btn green" style="width:100%;margin-top:10px" onclick="goStep(3)">နောက်တစ်ဆင့် — အသံ →</button>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="panel hidden" id="panel3">
+    <h2>အဆင့် ၃ — အသံ (Edge အသံ အခမဲ့)</h2>
+    <p class="mut">Microsoft Edge အသံအစစ် သုံးပါတယ်။ <b>သီဟ = ယောက်ျားသံ</b>၊ <b>နီလာ = မိန်းမသံ</b>။ အသံ ထုတ်မရရင် အမှား အတိအကျ ပြပေးမယ် — ယောက်ျားသံကို မိန်းမသံနဲ့ တိတ်တိတ် အစားမထိုးပါဘူး။</p>
+    <div class="voicegrid">
+      <button class="voice rainbow on" id="voiceThiha" onclick="pickVoice('thiha')"><div class="nm">🎙 သီဟ</div><div class="mut">ယောက်ျားသံ · my-MM-Thiha</div></button>
+      <button class="voice rainbow" id="voiceNilar" onclick="pickVoice('nilar')"><div class="nm">🎙 နီလာ</div><div class="mut">မိန်းမသံ · my-MM-Nilar</div></button>
+    </div>
+    <label class="f">အသံ အမြန်နှုန်း <span id="rateLbl">0%</span></label>
+    <input type="range" id="rateRange" min="-40" max="60" value="0">
+    <label class="f">အသံ အနိမ့်အမြင့် <span id="pitchLbl">0Hz</span></label>
+    <input type="range" id="pitchRange" min="-30" max="30" value="0">
+    <div class="row">
+      <button class="btn" id="testVoiceBtn" onclick="testVoice()">▶ အသံ စမ်းနားထောင်မယ်</button>
+      <button class="btn primary" id="genVoiceBtn" onclick="generateVoice()">✦ SRT တစ်ခုလုံး အသံထုတ်မယ်</button>
+    </div>
+    <div id="voiceMsg"></div>
+    <audio id="voiceAudio" controls class="hidden"></audio>
+    <div class="row hidden" id="voiceDlRow">
+      <button class="btn green" onclick="downloadVoice('mp3')">⬇ MP3 ဒေါင်းမယ်</button>
+      <button class="btn green" onclick="downloadVoice('wav')">⬇ WAV (အချိန်ကိုက်) ဒေါင်းမယ်</button>
+    </div>
+    <h3>ဖုန်းထဲက အသံ (အစားထိုး)</h3>
+    <p class="mut" id="deviceVoiceInfo">ဖုန်းထဲက အသံတွေ စစ်နေပါတယ်…</p>
+    <select id="deviceVoiceSel" style="width:100%"></select>
+    <button class="btn" style="width:100%;margin-top:9px" onclick="speakDevice()">🔊 ဖုန်းအသံနဲ့ ဖတ်ပြမယ်</button>
+    <button class="btn green" style="width:100%;margin-top:10px" onclick="goStep(4)">နောက်တစ်ဆင့် — အပြီး →</button>
+  </section>
+
+  <!-- STEP 4 -->
+  <section class="panel hidden" id="panel4">
+    <h2>အဆင့် ၄ — အပြီး ထုတ်မယ်</h2>
+    <p class="mut">Subtitle ပါတဲ့ Dubbed Video ကို ဖုန်းထဲမှာပဲ ထုတ်ပေးမယ်။ Video ကို အချိန်အမှန် (Real-time) ပြန်ရိုက်တာမို့ Video ကြာချိန်အတိုင်း စောင့်ရပါမယ်။ Screen ပိတ်မထားပါနဲ့။</p>
+    <div id="exportInfo" class="warn">Video နဲ့ SRT အရင် ရွေးပါ။</div>
+    <button class="btn primary" id="exportBtn" style="width:100%" onclick="exportVideo()">🎬 Dubbed Video ထုတ်မယ်</button>
+    <button class="btn hidden" id="stopExportBtn" style="width:100%;margin-top:9px" onclick="stopExport()">■ ရပ်မယ်</button>
+    <video id="outVideo" class="out hidden" controls playsinline></video>
+    <a id="outDownload" class="btn green hidden" style="display:block;text-align:center;text-decoration:none" download>⬇ Video ဒေါင်းမယ်</a>
+    <h3>ဖိုင်များ ဒေါင်းမယ်</h3>
+    <div class="row">
+      <button class="btn" onclick="downloadSRT()">⬇ SRT</button>
+      <button class="btn" onclick="downloadTXT()">⬇ Script TXT</button>
+      <button class="btn" onclick="downloadVoice('mp3')">⬇ အသံ MP3</button>
+    </div>
+    <h3>Caption + Hashtag</h3>
+    <input type="text" id="movieTitle" placeholder="ရုပ်ရှင် နာမည် (ဥပမာ — The Dark Knight)">
+    <button class="btn" style="width:100%;margin-top:9px" onclick="makeCaption()">Caption ထုတ်မယ်</button>
+    <textarea id="captionOut" class="hidden" style="margin-top:9px"></textarea>
+    <button class="btn hidden" id="copyCaptionBtn" style="width:100%;margin-top:9px" onclick="copyText(document.getElementById('captionOut').value,'Caption ကူးပြီးပြီ ✓')">⧉ Caption ကူးမယ်</button>
+  </section>
+
+  <!-- TOOL: language / how to -->
+  <section class="panel hidden" id="tool-lang">
+    <h2>🌐 ဘာသာစကား / အသုံးပြုနည်း</h2>
+    <p class="mut"><b>၁။</b> Video ရွေးပါ → <b>၂။</b> SRT တင်/ကူးထည့်/ထုတ်ပါ → <b>၃။</b> သီဟ/နီလာ အသံ ထုတ်ပါ → <b>၄။</b> Dubbed Video ထုတ်ပြီး ဒေါင်းပါ။</p>
+    <p class="mut">SRT က English ဖြစ်နေရင် အဆင့် ၂ မှာ <b>မြန်မာ ဘာသာပြန်မယ်</b> နှိပ်ပါ။ ဘာသာပြန်က အခမဲ့ MyMemory ဝန်ဆောင်မှု သုံးတာမို့ အင်တာနက် လိုပါတယ်။</p>
+    <button class="btn primary" style="width:100%" onclick="goStep(2)">အဆင့် ၂ — SRT ကို သွားမယ်</button>
+  </section>
+
+  <!-- TOOL: text style -->
+  <section class="panel hidden" id="tool-text">
+    <h2>✏ စာသား ပုံစံ</h2>
+    <label class="f">မြန်မာ Font</label>
+    <select id="fontSel" style="width:100%">
+      <option value="'Padauk',sans-serif">Padauk</option>
+      <option value="'Noto Sans Myanmar',sans-serif">Noto Sans Myanmar</option>
+      <option value="'Noto Serif Myanmar',serif">Noto Serif Myanmar</option>
+      <option value="system-ui,sans-serif">ဖုန်း Font</option>
+    </select>
+    <label class="f">စာလုံး အရွယ် <span id="fontSizeLbl">22</span></label>
+    <input type="range" id="fontSize" min="14" max="40" value="22">
+    <label class="f">နေရာ</label>
+    <div class="row">
+      <button class="btn" onclick="setSubPos('top')">အပေါ်</button>
+      <button class="btn" onclick="setSubPos('middle')">အလယ်</button>
+      <button class="btn" onclick="setSubPos('bottom')">အောက်</button>
+    </div>
+    <label class="f">စာလုံး အရောင်</label>
+    <div class="swatches" id="swatches"></div>
+    <label class="f">နောက်ခံ အမှောင် <span id="bgLbl">55%</span></label>
+    <input type="range" id="bgRange" min="0" max="90" value="55">
+    <p class="mut">Preview မှာ Subtitle ပုံစံ တန်းမြင်ရမယ်။ Video မရှိသေးရင် နမူနာ စာသား ပြပေးထားပါတယ်။</p>
+  </section>
+
+  <!-- TOOL: effects -->
+  <section class="panel hidden" id="tool-effects">
+    <h2>✨ Effects</h2>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="btn" onclick="setEffect('none')">မူရင်း</button>
+      <button class="btn" onclick="setEffect('vivid')">Vivid</button>
+      <button class="btn" onclick="setEffect('warm')">Warm</button>
+      <button class="btn" onclick="setEffect('cool')">Cool</button>
+      <button class="btn" onclick="setEffect('mono')">အဖြူအမည်း</button>
+      <button class="btn" onclick="setEffect('cinema')">Cinema</button>
+    </div>
+    <label class="f">အလင်း <span id="brightLbl">100%</span></label>
+    <input type="range" id="brightRange" min="50" max="150" value="100">
+    <label class="f">Contrast <span id="contrastLbl">100%</span></label>
+    <input type="range" id="contrastRange" min="50" max="160" value="100">
+    <label class="f">အရောင် ပြင်းအား <span id="satLbl">100%</span></label>
+    <input type="range" id="satRange" min="0" max="200" value="100">
+  </section>
+
+  <!-- TOOL: zoom -->
+  <section class="panel hidden" id="tool-zoom">
+    <h2>🔍 Zoom</h2>
+    <label class="f">Zoom <span id="zoomLbl">1.00×</span></label>
+    <input type="range" id="zoomRange" min="100" max="250" value="100">
+    <label class="f">ဘယ်/ညာ ရွှေ့မယ်</label>
+    <input type="range" id="panX" min="-40" max="40" value="0">
+    <label class="f">အပေါ်/အောက် ရွှေ့မယ်</label>
+    <input type="range" id="panY" min="-40" max="40" value="0">
+    <button class="btn" style="width:100%" onclick="resetZoom()">Zoom ပြန်ချမယ်</button>
+  </section>
+
+  <!-- TOOL: SRT generator -->
+  <section class="panel hidden" id="tool-srtgen">
+    <h2>✦ SRT ထုတ်ရန် Tool</h2>
+    <p class="mut">Script ဒါမှမဟုတ် Video/Audio ကနေ အချိန်ကိုက် <b>.srt</b> ဖိုင် တစ်ခါတည်း ထုတ်ပေးမယ်။ အကုန် အခမဲ့။</p>
+    <div class="tabs">
+      <button class="tab rainbow" id="genTabScript" onclick="genTab('script')">📝 Script ကနေ ထုတ်မယ်</button>
+      <button class="tab rainbow on" id="genTabMedia" onclick="genTab('media')">🎬 Video/Audio ကနေ</button>
+    </div>
+
+    <div id="genScriptBox" class="hidden">
+      <label class="f">Recap Script ကူးထည့်ပါ</label>
+      <textarea id="genScript" placeholder="ဇာတ်လမ်း Script ကို ဒီမှာ ကူးထည့်ပါ..."></textarea>
+      <label class="f">စကားပြော အမြန်နှုန်း (တစ်စက္ကန့် စာလုံး) <span id="cpsLbl">13</span></label>
+      <input type="range" id="cpsRange" min="8" max="22" value="13">
+      <button class="btn primary" style="width:100%" onclick="scriptToSRT()">အချိန်ကိုက် SRT ထုတ်မယ်</button>
+    </div>
+
+    <div id="genMediaBox">
+      <p class="mut">Video/Audio ထဲက <b>စကားပြောတဲ့ အချိန်ပိုင်းတွေကို အလိုအလျောက် ရှာပေးမယ်</b>။ ပြီးရင် Script/စာသား ကူးထည့်လိုက်တာနဲ့ အချိန်နဲ့ တွဲပြီး SRT ရမယ်။</p>
+      <div class="warn">အသံကို စာသားအဖြစ် တိုက်ရိုက် ပြောင်းပေးတာတော့ ဒီ Website မှာ မပါသေးပါ — အဲဒါလိုချင်ရင် အောက်က <b>Gemini Prompt</b> ကို သုံးပါ (အခမဲ့)။</div>
+      <button class="btn primary" id="useSelectedBtn" style="width:100%" onclick="detectFromSelected()">🎬 ရွေးထားတဲ့ Video ကနေ ထုတ်မယ်</button>
+      <button class="btn" style="width:100%;margin-top:9px" onclick="document.getElementById('genFile').click()">⬆ Video / Audio ဖိုင် တင်မယ်</button>
+      <p class="mut">အပိုင်း ၂၀ မိနစ်အောက် Video ဆိုရင် ဖုန်းမှာ အဆင်ပြေဆုံး ဖြစ်မယ်။</p>
+      <h3>အသံကနေ စာသား တိုက်ရိုက် လိုချင်ရင် (Gemini အခမဲ့)</h3>
+      <p class="mut">Gemini App မှာ Video တင်ပြီး ဒီ Prompt ကို ကူးထည့်ပါ။ ရလာတဲ့ SRT ကို အဆင့် ၂ ရဲ့ ကူးထည့်တဲ့နေရာမှာ ပြန်ထည့်လိုက်ရုံပဲ။</p>
+      <button class="btn" onclick="copyGeminiPrompt()">⧉ Gemini Prompt ကူးမယ်</button>
+      <label class="f">Script / စာသား ကူးထည့်ပြီး အချိန်နဲ့ တွဲမယ်</label>
+      <textarea id="pairScript" placeholder="Video ထဲမှာ ပြောတဲ့ စာသား ဒါမှမဟုတ် Recap Script ကို ဒီမှာ ကူးထည့်ပါ..."></textarea>
+      <button class="btn primary" style="width:100%" onclick="pairScriptToSegments()">စာသားကို အချိန်ပိုင်းတွေနဲ့ တွဲမယ်</button>
+    </div>
+
+    <div id="genResult" class="hidden">
+      <div class="good" id="genSummary"></div>
+      <h3 id="genCount"></h3>
+      <div class="row">
+        <button class="btn green" onclick="downloadGenSRT()">⬇ .srt ဒေါင်းမယ်</button>
+        <button class="btn primary" onclick="sendGenToStep2()">▦ အဆင့် ၂ ကို ပို့မယ်</button>
+      </div>
+      <div class="row" style="margin-top:9px">
+        <button class="btn" onclick="translateGen()">🌐 မြန်မာ ဘာသာပြန်မယ်</button>
+        <button class="btn" onclick="copyText(cuesToSRT(genCues),'SRT ကူးပြီးပြီ ✓')">⧉ SRT ကူးမယ်</button>
+      </div>
+      <div id="genList"></div>
+    </div>
+  </section>
+
+  <p class="mut" style="text-align:center;margin:18px 0">ဗီဒီယို → အသံ → SRT → ပြီးသော dubbed ဗီဒီယို · အကုန် အခမဲ့</p>
+</main>
+
+<nav class="bottombar">
+  <div class="tools">
+    <button class="tool rainbow" data-tool="voice" onclick="openTool('voice')"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>အသံ</button>
+    <button class="tool rainbow" data-tool="lang" onclick="openTool('lang')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>ဘာသာစကား</button>
+    <button class="tool rainbow" data-tool="srt" onclick="openTool('srt')"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>SRT</button>
+    <button class="tool rainbow" data-tool="text" onclick="openTool('text')"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>စာသား</button>
+    <button class="tool rainbow" data-tool="effects" onclick="openTool('effects')"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Effects</button>
+    <button class="tool rainbow" data-tool="zoom" onclick="openTool('zoom')"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg>Zoom</button>
+    <button class="tool rainbow" data-tool="srtgen" onclick="openTool('srtgen')"><svg viewBox="0 0 24 24"><path d="M5 19L15 9M15 4l.9 2.6L18.5 7.5l-2.6.9L15 11l-.9-2.6L11.5 7.5l2.6-.9z"/><path d="M19 13l.6 1.7L21.3 15.3l-1.7.6L19 17.6l-.6-1.7-1.7-.6 1.7-.6z"/></svg>SRT ထုတ်</button>
+  </div>
+  <div class="flowline">ဗီဒီယို → အသံ → SRT → ပြီးသော dubbed ဗီဒီယို</div>
+</nav>
+<script>
+var $=function(id){return document.getElementById(id)};
+var vid=$('vid'), cues=[], genCues=[], videoFileObj=null, videoURL=null;
+var voiceChoice='thiha', voiceMP3=null, voiceBuffers=[], voiceWAV=null;
+var subStyle={font:"'Padauk',sans-serif",size:22,pos:'bottom',color:'#ffffff',bg:0.55};
+var fx={preset:'none',bright:100,contrast:100,sat:100};
+var zoom={scale:1,x:0,y:0};
+var curStep=1;
+
+function setStatus(msg,kind){var s=$('status');s.textContent=msg;s.className='status'+(kind?' '+kind:'');}
+function fmt(t){if(!isFinite(t)||t<0)t=0;var m=Math.floor(t/60),s=Math.floor(t%60);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+function fmtSRT(t){var ms=Math.round((t%1)*1000);if(ms===1000){ms=0;t=Math.ceil(t);}var s=Math.floor(t)%60,m=Math.floor(t/60)%60,h=Math.floor(t/3600);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+','+String(ms).padStart(3,'0');}
+function parseTime(str){var m=str.trim().replace('.',',').match(/(?:(\d+):)?(\d{1,2}):(\d{2}),(\d{1,3})/);if(!m)return 0;return (+(m[1]||0))*3600+(+m[2])*60+(+m[3])+(+m[4].padEnd(3,'0'))/1000;}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function downloadBlob(blob,name){
+  if(window.AndroidTTS&&AndroidTTS.saveFile){
+    blob.arrayBuffer().then(function(ab){
+      var bytes=new Uint8Array(ab),bin='';
+      for(var i=0;i<bytes.length;i+=32768){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));}
+      AndroidTTS.saveFile(name,btoa(bin),blob.type||'application/octet-stream');
+    }).catch(function(e){setStatus('ဖိုင် သိမ်းမရပါ — '+e.message,'err');});
+    return;
+  }
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);
+}
+function copyText(txt,msg){
+  function done(){setStatus(msg||'ကူးပြီးပြီ ✓','ok');}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fallback();});}
+  else fallback();
+  function fallback(){var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){setStatus('ကူးလို့ မရပါ — စာသားကို ကိုယ်တိုင် ရွေးကူးပါ။','err');}ta.remove();}
+}
+
+/* ---------- steps & tools ---------- */
+function goStep(n){
+  curStep=n;
+  [1,2,3,4].forEach(function(i){$('panel'+i).classList.toggle('hidden',i!==n);});
+  document.querySelectorAll('#stepsNav .step').forEach(function(b){
+    var s=+b.dataset.step;b.classList.toggle('on',s===n);b.classList.toggle('done',s<n);
+    if(s===2&&cues.length)b.textContent='✓ SRT';else if(s===2)b.textContent='2 SRT';
+  });
+  $('stepBadge').textContent=n+'/4';
+  $('progBar').style.width=(n*25)+'%';
+  updateExportInfo();
+  $('panel'+n).scrollIntoView({behavior:'smooth',block:'start'});
+}
+function openTool(name){
+  document.querySelectorAll('.tool').forEach(function(b){b.classList.toggle('on',b.dataset.tool===name);});
+  if(name==='voice'){goStep(3);return;}
+  if(name==='srt'){goStep(2);return;}
+  ['lang','text','effects','zoom','srtgen'].forEach(function(t){$('tool-'+t).classList.toggle('hidden',t!==name);});
+  var el=$('tool-'+name);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+  if(name==='text')showSampleSub();
+}
+
+/* ---------- video ---------- */
+$('videoFile').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  videoFileObj=f;
+  if(videoURL)URL.revokeObjectURL(videoURL);
+  videoURL=URL.createObjectURL(f);vid.src=videoURL;
+  $('emptyBox').classList.add('hidden');
+  $('videoInfo').textContent='Video — '+f.name+' ('+(f.size/1048576).toFixed(1)+' MB)';
+  $('useSelectedBtn').textContent='🎬 ရွေးထားတဲ့ Video ကနေ ထုတ်မယ် ('+f.name+')';
+  setStatus('Video ရွေးပြီးပြီ ✓ အခု အဆင့် ၂ မှာ SRT ထည့်ပါ၊ ဒါမှမဟုတ် SRT ထုတ် Tool သုံးပါ။','ok');
+  updateExportInfo();
+});
+vid.addEventListener('loadedmetadata',function(){$('timeLbl').textContent='00:00 / '+fmt(vid.duration);});
+vid.addEventListener('timeupdate',function(){
+  $('timeLbl').textContent=fmt(vid.currentTime)+' / '+fmt(vid.duration);
+  if(vid.duration)$('seek').value=Math.round(vid.currentTime/vid.duration*1000);
+  showSubAt(vid.currentTime);
+});
+vid.addEventListener('play',function(){$('playBtn').textContent='❚❚';});
+vid.addEventListener('pause',function(){$('playBtn').textContent='▶';});
+vid.addEventListener('ended',function(){$('playBtn').textContent='▶';});
+$('playBtn').addEventListener('click',function(){
+  if(!videoFileObj){$('videoFile').click();return;}
+  if(vid.paused)vid.play();else vid.pause();
+});
+$('seek').addEventListener('input',function(){if(vid.duration)vid.currentTime=$('seek').value/1000*vid.duration;});
+$('previewBox').addEventListener('click',function(e){if(videoFileObj&&e.target===vid){if(vid.paused)vid.play();else vid.pause();}});
+
+function showSubAt(t){
+  var c=null;
+  for(var i=0;i<cues.length;i++){if(t>=cues[i].start&&t<=cues[i].end){c=cues[i];break;}}
+  $('subText').textContent=c?c.text:'';
+  $('subOverlay').style.display=c?'block':'none';
+}
+function showSampleSub(){
+  if(cues.length){showSubAt(vid.currentTime||0);if(!$('subText').textContent){$('subText').textContent=cues[0].text;$('subOverlay').style.display='block';}}
+  else{$('subText').textContent='နမူနာ Subtitle စာသား';$('subOverlay').style.display='block';}
+  applySubStyle();
+}
+
+/* ---------- SRT ---------- */
+function parseSRT(text){
+  text=text.replace(/\r\n?/g,'\n').replace(/^﻿/,'');
+  var blocks=text.split(/\n\s*\n/),out=[];
+  blocks.forEach(function(b){
+    var lines=b.split('\n').filter(function(l){return l.trim()!=='';});
+    if(!lines.length)return;
+    var ti=-1;
+    for(var i=0;i<lines.length;i++){if(lines[i].indexOf('-->')>-1){ti=i;break;}}
+    if(ti<0)return;
+    var parts=lines[ti].split('-->');
+    var txt=lines.slice(ti+1).join('\n').replace(/<[^>]+>/g,'').trim();
+    out.push({start:parseTime(parts[0]),end:parseTime(parts[1]),text:txt});
+  });
+  out.sort(function(a,b){return a.start-b.start;});
+  return out;
+}
+function cuesToSRT(list){
+  return list.map(function(c,i){return (i+1)+'\n'+fmtSRT(c.start)+' --> '+fmtSRT(Math.max(c.end,c.start+0.3))+'\n'+(c.text||' ');}).join('\n\n')+'\n';
+}
+function renderCues(){
+  var withText=cues.filter(function(c){return c.text.trim();}).length;
+  $('cueCount').textContent='စာကြောင်း '+cues.length+' ကြောင်း · '+fmt(cues.length?cues[cues.length-1].end:0)+' အထိ · စာသားပါ '+withText+' ကြောင်း';
+  var box=$('cueList');box.innerHTML='';
+  cues.forEach(function(c,i){
+    var d=document.createElement('div');d.className='cue';
+    d.innerHTML='<div class="t">'+fmt(c.start)+'</div>';
+    var ta=document.createElement('textarea');ta.value=c.text;ta.placeholder='ဒီအချိန်မှာ ပြောတဲ့ စာသား ရေးပါ...';
+    ta.addEventListener('input',function(){cues[i].text=ta.value;});
+    var del=document.createElement('button');del.className='del';del.textContent='🗑';del.setAttribute('aria-label','Delete');
+    del.addEventListener('click',function(){cues.splice(i,1);renderCues();});
+    d.appendChild(ta);d.appendChild(del);box.appendChild(d);
+  });
+  updateExportInfo();
+}
+function setCues(list,msg){
+  cues=list;renderCues();
+  if(msg)setStatus(msg,'ok');
+  if(cues.length)showSampleSub();
+}
+$('srtFile').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  f.text().then(function(t){
+    var list=parseSRT(t);
+    if(!list.length){setStatus('SRT ဖိုင်ထဲက စာကြောင်း ရှာမတွေ့ပါ။ ဖိုင် မှန်မမှန် စစ်ပါ။','err');return;}
+    setCues(list,'SRT '+list.length+' ကြောင်း တင်ပြီးပြီ ✓ အခု အဆင့် ၃ အသံကို သွားပါ။');
+    goStep(2);
+  });
+});
+function parsePasted(){
+  var t=$('srtPaste').value.trim();
+  if(!t){setStatus('SRT စာသား အရင် ကူးထည့်ပါ။','err');return;}
+  var list=parseSRT(t);
+  if(!list.length){setStatus('SRT ပုံစံ မမှန်ပါ။ အချိန်ပါ စာကြောင်း (00:00:00,000 --> ...) ပါရပါမယ်။ SRT မရှိရင် SRT ထုတ် Tool သုံးပါ။','err');return;}
+  setCues(list,'SRT '+list.length+' ကြောင်း သုံးလိုက်ပြီ ✓');
+}
+function addCue(){
+  var last=cues.length?cues[cues.length-1].end:0;
+  cues.push({start:last,end:last+3,text:''});renderCues();
+}
+function downloadSRT(){
+  if(!cues.length){setStatus('SRT စာကြောင်း မရှိသေးပါ။ အရင် SRT ထည့်ပါ / ထုတ်ပါ။','err');return;}
+  downloadBlob(new Blob([cuesToSRT(cues)],{type:'text/plain;charset=utf-8'}),'recapflix.srt');
+  setStatus('.srt ဒေါင်းပြီးပြီ ✓','ok');
+}
+function downloadTXT(){
+  if(!cues.length){setStatus('Script မရှိသေးပါ။ SRT အရင် ထည့်ပါ။','err');return;}
+  downloadBlob(new Blob([cues.map(function(c){return c.text;}).join('\n')],{type:'text/plain;charset=utf-8'}),'recapflix-script.txt');
+}
+function copySRT(){
+  if(!cues.length){setStatus('SRT မရှိသေးပါ။','err');return;}
+  copyText(cuesToSRT(cues),'SRT ကူးပြီးပြီ ✓');
+}
+
+/* ---------- translate (MyMemory, free) ---------- */
+function translateOne(text,src,dst){
+  var url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(text.slice(0,480))+'&langpair='+encodeURIComponent(src+'|'+dst);
+  return fetch(url).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){
+    if(j&&j.responseData&&j.responseData.translatedText)return j.responseData.translatedText;
+    throw new Error((j&&j.responseDetails)||'ဘာသာပြန် မရပါ');
+  });
+}
+function translateList(list,src,dst,onProg){
+  var i=0;
+  function next(){
+    if(i>=list.length)return Promise.resolve();
+    var c=list[i];
+    if(!c.text.trim()){i++;return next();}
+    onProg(i+1,list.length);
+    return translateOne(c.text.replace(/\n/g,' '),src,dst).then(function(t){c.text=t;i++;return next();});
+  }
+  return next();
+}
+function translateCues(){
+  if(!cues.length){setStatus('ဘာသာပြန်ဖို့ SRT အရင် ထည့်ပါ။','err');return;}
+  var src=$('srcLang').value,dst=$('dstLang').value;
+  if(src===dst){setStatus('မူရင်း ဘာသာနဲ့ ပြန်မယ့် ဘာသာ တူနေပါတယ်။','err');return;}
+  $('translateBtn').disabled=true;
+  setStatus('ဘာသာပြန်နေပါတယ်… အင်တာနက် လိုပါတယ်။');
+  translateList(cues,src,dst,function(a,b){setStatus('ဘာသာပြန်နေပါတယ်… '+a+'/'+b);})
+    .then(function(){renderCues();setStatus('ဘာသာပြန်ပြီးပြီ ✓ စာကြောင်းတွေ စစ်ပြီး အဆင့် ၃ အသံကို သွားပါ။','ok');})
+    .catch(function(e){setStatus('ဘာသာပြန် မရပါ — '+e.message+'။ အင်တာနက် စစ်ပြီး ထပ်စမ်းပါ။ (အခမဲ့ ဝန်ဆောင်မှုမို့ တစ်ခါတလေ ကန့်သတ်ချက် ပြည့်တတ်ပါတယ်)','err');})
+    .then(function(){$('translateBtn').disabled=false;});
+}
+
+/* ---------- subtitle style / effects / zoom ---------- */
+function applySubStyle(){
+  var o=$('subOverlay'),s=$('subText');
+  o.style.fontFamily=subStyle.font;o.style.fontSize=subStyle.size+'px';o.style.color=subStyle.color;
+  s.style.background='rgba(0,0,0,'+subStyle.bg+')';
+  o.style.top='auto';o.style.bottom='auto';
+  if(subStyle.pos==='top')o.style.top='8%';
+  else if(subStyle.pos==='middle'){o.style.top='44%';}
+  else o.style.bottom='6%';
+}
+function setSubPos(p){subStyle.pos=p;applySubStyle();showSampleSub();}
+$('fontSel').addEventListener('change',function(){subStyle.font=this.value;applySubStyle();showSampleSub();});
+$('fontSize').addEventListener('input',function(){subStyle.size=+this.value;$('fontSizeLbl').textContent=this.value;applySubStyle();});
+$('bgRange').addEventListener('input',function(){subStyle.bg=+this.value/100;$('bgLbl').textContent=this.value+'%';applySubStyle();});
+['#ffffff','#ffe600','#00e5ff','#7CFC00','#ffb26b','#ff8fa3'].forEach(function(col,i){
+  var b=document.createElement('button');b.className='sw'+(i===0?' on':'');b.style.background=col;b.setAttribute('aria-label',col);
+  b.addEventListener('click',function(){subStyle.color=col;document.querySelectorAll('.sw').forEach(function(x){x.classList.remove('on');});b.classList.add('on');applySubStyle();showSampleSub();});
+  $('swatches').appendChild(b);
+});
+function filterCSS(){
+  var base='';
+  if(fx.preset==='vivid')base='saturate(1.5) contrast(1.1) ';
+  else if(fx.preset==='warm')base='sepia(0.35) saturate(1.2) ';
+  else if(fx.preset==='cool')base='hue-rotate(15deg) saturate(1.1) ';
+  else if(fx.preset==='mono')base='grayscale(1) ';
+  else if(fx.preset==='cinema')base='contrast(1.15) saturate(0.85) sepia(0.15) ';
+  return base+'brightness('+fx.bright+'%) contrast('+fx.contrast+'%) saturate('+fx.sat+'%)';
+}
+function applyFx(){vid.style.filter=filterCSS();}
+function setEffect(p){fx.preset=p;applyFx();setStatus('Effect — '+p+' ✓','ok');}
+$('brightRange').addEventListener('input',function(){fx.bright=+this.value;$('brightLbl').textContent=this.value+'%';applyFx();});
+$('contrastRange').addEventListener('input',function(){fx.contrast=+this.value;$('contrastLbl').textContent=this.value+'%';applyFx();});
+$('satRange').addEventListener('input',function(){fx.sat=+this.value;$('satLbl').textContent=this.value+'%';applyFx();});
+function applyZoom(){vid.style.transform='scale('+zoom.scale+') translate('+zoom.x+'%,'+zoom.y+'%)';}
+$('zoomRange').addEventListener('input',function(){zoom.scale=+this.value/100;$('zoomLbl').textContent=zoom.scale.toFixed(2)+'×';applyZoom();});
+$('panX').addEventListener('input',function(){zoom.x=+this.value;applyZoom();});
+$('panY').addEventListener('input',function(){zoom.y=+this.value;applyZoom();});
+function resetZoom(){zoom={scale:1,x:0,y:0};$('zoomRange').value=100;$('panX').value=0;$('panY').value=0;$('zoomLbl').textContent='1.00×';applyZoom();}
+applySubStyle();
+</script>
+<script>
+/* ---------- SRT generator ---------- */
+function genTab(which){
+  $('genTabScript').classList.toggle('on',which==='script');
+  $('genTabMedia').classList.toggle('on',which==='media');
+  $('genScriptBox').classList.toggle('hidden',which!=='script');
+  $('genMediaBox').classList.toggle('hidden',which!=='media');
+}
+$('cpsRange').addEventListener('input',function(){$('cpsLbl').textContent=this.value;});
+
+function splitScript(text){
+  var clean=text.replace(/\s+/g,' ').trim();
+  if(!clean)return[];
+  var sentences=clean.match(/[^။.!?]+[။.!?]*/g)||[clean];
+  var chunks=[];
+  sentences.forEach(function(s){
+    s=s.trim();if(!s)return;
+    while(s.length>52){
+      var cut=s.lastIndexOf(' ',52);
+      if(cut<18)cut=52;
+      chunks.push(s.slice(0,cut).trim());s=s.slice(cut).trim();
+    }
+    if(s)chunks.push(s);
+  });
+  return chunks;
+}
+function scriptToSRT(){
+  var chunks=splitScript($('genScript').value);
+  if(!chunks.length){setStatus('Script အရင် ကူးထည့်ပါ။','err');return;}
+  var cps=+$('cpsRange').value,t=0;
+  genCues=chunks.map(function(txt){
+    var dur=Math.min(7,Math.max(1.3,txt.length/cps));
+    var c={start:t,end:t+dur,text:txt};t+=dur+0.18;return c;
+  });
+  renderGen('Script ကနေ SRT ထုတ်ပြီးပြီ ✓ စာကြောင်း '+genCues.length+' ကြောင်း · ကြာချိန် '+fmt(t));
+}
+function renderGen(summary){
+  $('genResult').classList.remove('hidden');
+  if(summary)$('genSummary').textContent=summary;
+  var withText=genCues.filter(function(c){return c.text.trim();}).length;
+  $('genCount').textContent='စာကြောင်း '+genCues.length+' ကြောင်း · '+fmt(genCues.length?genCues[genCues.length-1].end:0)+' အထိ · စာသားပါ '+withText+' ကြောင်း';
+  var box=$('genList');box.innerHTML='';
+  genCues.forEach(function(c,i){
+    var d=document.createElement('div');d.className='cue';
+    d.innerHTML='<div class="t">'+fmt(c.start)+'</div>';
+    var ta=document.createElement('textarea');ta.value=c.text;ta.placeholder='ဒီအချိန်မှာ ပြောတဲ့ စာသား ရေးပါ...';
+    ta.addEventListener('input',function(){genCues[i].text=ta.value;});
+    var del=document.createElement('button');del.className='del';del.textContent='🗑';del.setAttribute('aria-label','Delete');
+    del.addEventListener('click',function(){genCues.splice(i,1);renderGen();});
+    d.appendChild(ta);d.appendChild(del);box.appendChild(d);
+  });
+  $('genResult').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function downloadGenSRT(){
+  if(!genCues.length){setStatus('SRT အရင် ထုတ်ပါ။','err');return;}
+  downloadBlob(new Blob([cuesToSRT(genCues)],{type:'text/plain;charset=utf-8'}),'recapflix.srt');
+  setStatus('.srt ဒေါင်းပြီးပြီ ✓','ok');
+}
+function sendGenToStep2(){
+  if(!genCues.length){setStatus('SRT အရင် ထုတ်ပါ။','err');return;}
+  setCues(genCues.map(function(c){return{start:c.start,end:c.end,text:c.text};}),'အဆင့် ၂ ကို SRT ပို့ပြီးပြီ ✓ အခု အဆင့် ၃ အသံ ထုတ်ပါ။');
+  goStep(2);
+}
+function translateGen(){
+  if(!genCues.length){setStatus('SRT အရင် ထုတ်ပါ။','err');return;}
+  setStatus('ဘာသာပြန်နေပါတယ်…');
+  translateList(genCues,'en','my',function(a,b){setStatus('ဘာသာပြန်နေပါတယ်… '+a+'/'+b);})
+    .then(function(){renderGen('မြန်မာ ဘာသာပြန်ပြီးပြီ ✓');setStatus('မြန်မာ ဘာသာပြန်ပြီးပြီ ✓','ok');})
+    .catch(function(e){setStatus('ဘာသာပြန် မရပါ — '+e.message+'။ အင်တာနက် စစ်ပြီး ထပ်စမ်းပါ။','err');});
+}
+function copyGeminiPrompt(){
+  var p='ဒီ Video/Audio ထဲက စကားပြောအားလုံးကို နားထောင်ပြီး အချိန်ကိုက် SRT subtitle ထုတ်ပေးပါ။\n\nစည်းကမ်းများ:\n1. SRT format အတိအကျ သုံးပါ (နံပါတ်၊ 00:00:00,000 --> 00:00:03,000၊ စာသား)\n2. တစ်ကြောင်းကို စာလုံး ၄၅ လုံးထက် မပိုစေနဲ့\n3. စကားပြောတဲ့ အချိန်နဲ့ အတိအကျ ကိုက်အောင် လုပ်ပါ\n4. ရှင်းပြစာ မထည့်ဘဲ SRT စာသားပဲ ထုတ်ပေးပါ\n5. မြန်မာလို ဘာသာပြန်ပြီးသား SRT ပေးပါ';
+  copyText(p,'Gemini Prompt ကူးပြီးပြီ ✓ Gemini App မှာ Video တင်ပြီး ကူးထည့်ပါ။');
+}
+
+/* speech-segment detection */
+function detectSegments(file){
+  setStatus('အသံ စစ်ဆေးနေပါတယ်… ခဏ စောင့်ပါ။');
+  return file.arrayBuffer().then(function(buf){
+    var AC=window.AudioContext||window.webkitAudioContext;
+    var ctx=new AC();
+    return ctx.decodeAudioData(buf).then(function(audio){
+      var ch=audio.getChannelData(0),sr=audio.sampleRate,dur=audio.duration;
+      var win=Math.floor(sr*0.05),n=Math.floor(ch.length/win),rms=[];
+      for(var i=0;i<n;i++){
+        var sum=0;
+        for(var j=0;j<win;j+=4){var v=ch[i*win+j];sum+=v*v;}
+        rms.push(Math.sqrt(sum/(win/4)));
+      }
+      var sorted=rms.slice().sort(function(a,b){return a-b;});
+      var noise=sorted[Math.floor(sorted.length*0.35)]||0;
+      var peak=sorted[Math.floor(sorted.length*0.97)]||0.1;
+      var thresh=Math.max(noise*2.2,peak*0.08,0.004);
+      var segs=[],cur=null;
+      for(var k=0;k<n;k++){
+        var loud=rms[k]>thresh,t=k*0.05;
+        if(loud&&!cur)cur={start:t,end:t+0.05};
+        else if(loud&&cur)cur.end=t+0.05;
+        else if(!loud&&cur){
+          if(t-cur.end>0.65){segs.push(cur);cur=null;}
+          else cur.end=t+0.05;
+        }
+      }
+      if(cur)segs.push(cur);
+      segs=segs.filter(function(s){return s.end-s.start>=0.35;});
+      var split=[];
+      segs.forEach(function(s){
+        var start=s.start;
+        while(s.end-start>7){split.push({start:start,end:start+6.5,text:''});start+=6.7;}
+        split.push({start:start,end:s.end,text:''});
+      });
+      ctx.close();
+      return{segments:split,duration:dur};
+    });
+  });
+}
+function runDetect(file){
+  if(!file){setStatus('Video/Audio ဖိုင် အရင် ရွေးပါ။','err');return;}
+  detectSegments(file).then(function(r){
+    if(!r.segments.length){
+      setStatus('စကားပြောတဲ့ အပိုင်း ရှာမတွေ့ပါ။ အသံ တိုးလွန်းတာ ဖြစ်နိုင်ပါတယ် — Script ကနေ ထုတ်တဲ့ နည်းကို သုံးပါ။','err');return;
+    }
+    genCues=r.segments;
+    renderGen('စကားပြော အပိုင်း '+genCues.length+' ပိုင်း တွေ့ပြီ ✓ · ကြာချိန် '+fmt(r.duration)+' — အခု Script/စာသား ကူးထည့်ပြီး တွဲပါ။ ဒါမှမဟုတ် စာကြောင်းတိုင်းမှာ ကိုယ်တိုင် ရေးပါ။');
+    setStatus('စကားပြော အပိုင်း '+genCues.length+' ပိုင်း တွေ့ပြီ ✓','ok');
+  }).catch(function(e){
+    setStatus('ဒီဖိုင်ရဲ့ အသံကို ဖုန်း Browser က ဖတ်မရပါ ('+(e.message||e)+')။ MP4/MP3/WAV ဖိုင် ပြောင်းသုံးကြည့်ပါ၊ ဒါမှမဟုတ် Script ကနေ ထုတ်ပါ။','err');
+  });
+}
+function detectFromSelected(){
+  if(!videoFileObj){setStatus('အဆင့် ၁ မှာ Video အရင် ရွေးပါ၊ ဒါမှမဟုတ် Video/Audio ဖိုင် တင်ပါ။','err');return;}
+  runDetect(videoFileObj);
+}
+$('genFile').addEventListener('change',function(e){if(e.target.files[0])runDetect(e.target.files[0]);});
+
+function pairScriptToSegments(){
+  if(!genCues.length){setStatus('အရင် Video/Audio ကနေ စကားပြော အပိုင်းတွေ ရှာပါ။','err');return;}
+  var chunks=splitScript($('pairScript').value);
+  if(!chunks.length){setStatus('Script/စာသား အရင် ကူးထည့်ပါ။','err');return;}
+  var totalChars=chunks.reduce(function(a,c){return a+c.length;},0);
+  var totalDur=genCues.reduce(function(a,c){return a+(c.end-c.start);},0)||1;
+  var ci=0,carry=0;
+  genCues.forEach(function(seg,si){
+    var share=(seg.end-seg.start)/totalDur*totalChars+carry;
+    var txt='';
+    while(ci<chunks.length&&(txt.length<share||si===genCues.length-1)){
+      txt+=(txt?' ':'')+chunks[ci];ci++;
+      if(si===genCues.length-1&&ci>=chunks.length)break;
+    }
+    carry=share-txt.length;
+    seg.text=txt;
+  });
+  renderGen('စာသားကို အချိန်ပိုင်းတွေနဲ့ တွဲပြီးပြီ ✓ စာကြောင်းတွေ စစ်ပြီး .srt ဒေါင်းပါ၊ ဒါမှမဟုတ် အဆင့် ၂ ကို ပို့ပါ။');
+  setStatus('စာသား တွဲပြီးပြီ ✓','ok');
+}
+</script>
+<script>
+/* ---------- Edge TTS (free, from browser) ---------- */
+function pickVoice(v){
+  voiceChoice=v;
+  $('voiceThiha').classList.toggle('on',v==='thiha');
+  $('voiceNilar').classList.toggle('on',v==='nilar');
+}
+$('rateRange').addEventListener('input',function(){$('rateLbl').textContent=(+this.value>0?'+':'')+this.value+'%';});
+$('pitchRange').addEventListener('input',function(){$('pitchLbl').textContent=(+this.value>0?'+':'')+this.value+'Hz';});
+
+function sha256hex(str){
+  return crypto.subtle.digest('SHA-256',new TextEncoder().encode(str)).then(function(buf){
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('').toUpperCase();
+  });
+}
+function edgeGEC(){
+  var ticks=Math.floor((Date.now()/1000+11644473600)/300)*300*10000000;
+  return sha256hex(String(ticks)+'6A5AA1D4EAFF4E9FB37E23D68491D6F4');
+}
+function xmlEsc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+window.__ttsCallbacks={};window.__ttsSeq=0;
+window.__ttsDone=function(id,b64,err){
+  var cb=window.__ttsCallbacks[id];delete window.__ttsCallbacks[id];
+  if(!cb)return;
+  if(err||!b64){cb.reject(new Error(err||'အသံ ဒေတာ မရပါ'));return;}
+  var bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  cb.resolve(new Blob([bytes],{type:'audio/mpeg'}));
+};
+function edgeSpeak(text){
+  var voice=voiceChoice==='thiha'?'my-MM-ThihaNeural':'my-MM-NilarNeural';
+  var rate=+$('rateRange').value,pitch=+$('pitchRange').value;
+  if(window.AndroidTTS&&AndroidTTS.synthesize){
+    return new Promise(function(resolve,reject){
+      var id=++window.__ttsSeq;
+      window.__ttsCallbacks[id]={resolve:resolve,reject:reject};
+      setTimeout(function(){if(window.__ttsCallbacks[id]){delete window.__ttsCallbacks[id];reject(new Error('အသံ Server က အချိန်မီ မဖြေပါ (Timeout)'));}},120000);
+      try{AndroidTTS.synthesize(text,voice,rate,pitch,id);}
+      catch(e){delete window.__ttsCallbacks[id];reject(e);}
+    });
+  }
+  return edgeGEC().then(function(gec){
+    return new Promise(function(resolve,reject){
+      var connId=(crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):'c'+Date.now());
+      var url='wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=6A5AA1D4EAFF4E9FB37E23D68491D6F4&Sec-MS-GEC='+gec+'&Sec-MS-GEC-Version=1-130.0.2849.68&ConnectionId='+connId;
+      var ws;
+      try{ws=new WebSocket(url);}catch(e){reject(new Error('အသံ Server နဲ့ ချိတ်မရပါ'));return;}
+      ws.binaryType='arraybuffer';
+      var parts=[],done=false;
+      var timer=setTimeout(function(){if(!done){done=true;try{ws.close();}catch(e){}reject(new Error('အသံ Server က အချိန်မီ မဖြေပါ (Timeout)'));}},35000);
+      ws.onopen=function(){
+        ws.send('X-Timestamp:'+new Date().toISOString()+'\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}');
+        var ssml="<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='my-MM'><voice name='"+voice+"'><prosody pitch='"+(pitch>=0?'+':'')+pitch+"Hz' rate='"+(rate>=0?'+':'')+rate+"%'>"+xmlEsc(text)+"</prosody></voice></speak>";
+        ws.send('X-RequestId:'+connId+'\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:'+new Date().toISOString()+'\r\nPath:ssml\r\n\r\n'+ssml);
+      };
+      ws.onmessage=function(ev){
+        if(typeof ev.data==='string'){
+          if(ev.data.indexOf('Path:turn.end')>-1&&!done){
+            done=true;clearTimeout(timer);try{ws.close();}catch(e){}
+            if(parts.length)resolve(new Blob(parts,{type:'audio/mpeg'}));
+            else reject(new Error('အသံ ဒေတာ မရပါ'));
+          }
+        }else{
+          var buf=new Uint8Array(ev.data);
+          if(buf.length<2)return;
+          var hlen=(buf[0]<<8)|buf[1];
+          var header=new TextDecoder().decode(buf.slice(2,2+hlen));
+          if(header.indexOf('Path:audio')>-1)parts.push(buf.slice(2+hlen));
+        }
+      };
+      ws.onerror=function(){if(!done){done=true;clearTimeout(timer);reject(new Error('Edge အသံ Server ချိတ်ဆက်မှု မအောင်မြင်ပါ'));}};
+      ws.onclose=function(){if(!done){done=true;clearTimeout(timer);if(parts.length)resolve(new Blob(parts,{type:'audio/mpeg'}));else reject(new Error('အသံ Server က ချိတ်ဆက်မှု ပိတ်လိုက်ပါတယ်'));}};
+    });
+  });
+}
+function voiceError(e){
+  var name=voiceChoice==='thiha'?'သီဟ (ယောက်ျားသံ)':'နီလာ (မိန်းမသံ)';
+  $('voiceMsg').innerHTML='<div class="warn"><b>'+name+' အသံ ထုတ်မရပါ</b> — '+esc(e.message||String(e))+'<br>Browser ကနေ Edge အသံ Server ကို တိုက်ရိုက် ချိတ်တာမို့ တစ်ခါတလေ ပိတ်ထားတတ်ပါတယ်။ အင်တာနက် စစ်ပြီး ထပ်စမ်းပါ။ မရသေးရင် အောက်က <b>ဖုန်းထဲက အသံ</b> ကို သုံးနိုင်ပါတယ် — ဒါပေမယ့် အသံ အမျိုးအစား ကွာနိုင်တာကို သတိထားပါ။ ယောက်ျားသံကို မိန်းမသံနဲ့ တိတ်တိတ် အစားမထိုးထားပါဘူး။</div>';
+  setStatus(name+' အသံ ထုတ်မရပါ — '+ (e.message||e),'err');
+}
+function testVoice(){
+  var btn=$('testVoiceBtn');btn.disabled=true;
+  $('voiceMsg').innerHTML='';
+  setStatus((voiceChoice==='thiha'?'သီဟ':'နီလာ')+' အသံ စမ်းနေပါတယ်…');
+  edgeSpeak(voiceChoice==='thiha'?'မင်္ဂလာပါ၊ ကျွန်တော် သီဟပါ။ RecapFlix ကနေ ကြိုဆိုပါတယ်။':'မင်္ဂလာပါ၊ ကျွန်မ နီလာပါ။ RecapFlix ကနေ ကြိုဆိုပါတယ်။')
+    .then(function(blob){
+      var a=$('voiceAudio');a.src=URL.createObjectURL(blob);a.classList.remove('hidden');a.play();
+      $('voiceMsg').innerHTML='<div class="good">Edge အသံ ရပြီ ✓ '+(voiceChoice==='thiha'?'သီဟ ယောက်ျားသံ':'နီလာ မိန်းမသံ')+' အစစ်ပါ။</div>';
+      setStatus('အသံ စမ်းပြီးပြီ ✓','ok');
+    })
+    .catch(voiceError)
+    .then(function(){btn.disabled=false;});
+}
+function generateVoice(){
+  var list=cues.filter(function(c){return c.text.trim();});
+  if(!list.length){setStatus('အသံထုတ်ဖို့ SRT စာသား အရင် ထည့်ပါ (အဆင့် ၂)။','err');return;}
+  if(list.length>120){setStatus('စာကြောင်း '+list.length+' ကြောင်း များလွန်းပါတယ် — အပိုင်းခွဲပြီး ထုတ်ပါ (၁၂၀ ကြောင်းအောက်)။','err');return;}
+  var btn=$('genVoiceBtn');btn.disabled=true;$('voiceMsg').innerHTML='';
+  var mp3Parts=[],buffers=[];
+  var AC=window.AudioContext||window.webkitAudioContext;
+  var actx=new AC();
+  var i=0;
+  function next(){
+    if(i>=list.length){
+      voiceMP3=new Blob(mp3Parts,{type:'audio/mpeg'});
+      voiceBuffers=buffers;
+      return buildTimedWAV().then(function(wav){
+        voiceWAV=wav;
+        var a=$('voiceAudio');a.src=URL.createObjectURL(voiceMP3);a.classList.remove('hidden');
+        $('voiceDlRow').classList.remove('hidden');
+        $('voiceMsg').innerHTML='<div class="good">အသံ ထုတ်ပြီးပြီ ✓ စာကြောင်း '+list.length+' ကြောင်း · '+(voiceChoice==='thiha'?'သီဟ ယောက်ျားသံ':'နီလာ မိန်းမသံ')+'<br>အခု အဆင့် ၄ မှာ Dubbed Video ထုတ်နိုင်ပြီ။</div>';
+        setStatus('အသံ ထုတ်ပြီးပြီ ✓ အဆင့် ၄ ကို သွားပါ။','ok');
+        updateExportInfo();
+      });
+    }
+    var c=list[i];
+    setStatus('အသံ ထုတ်နေပါတယ်… '+(i+1)+'/'+list.length);
+    return edgeSpeak(c.text.replace(/\n/g,' ')).then(function(blob){
+      mp3Parts.push(blob);
+      return blob.arrayBuffer().then(function(ab){return actx.decodeAudioData(ab);}).then(function(buf){
+        buffers.push({start:c.start,buffer:buf});i++;return next();
+      });
+    });
+  }
+  next().catch(voiceError).then(function(){btn.disabled=false;actx.close();});
+}
+function buildTimedWAV(){
+  if(!voiceBuffers.length)return Promise.resolve(null);
+  var end=Math.max.apply(null,voiceBuffers.map(function(b){return b.start+b.buffer.duration;}))+0.3;
+  var sr=24000;
+  var off=new OfflineAudioContext(1,Math.ceil(end*sr),sr);
+  voiceBuffers.forEach(function(b){
+    var src=off.createBufferSource();src.buffer=b.buffer;src.connect(off.destination);src.start(b.start);
+  });
+  return off.startRendering().then(function(rendered){return encodeWAV(rendered);});
+}
+function encodeWAV(buffer){
+  var ch=buffer.getChannelData(0),sr=buffer.sampleRate;
+  var buf=new ArrayBuffer(44+ch.length*2),v=new DataView(buf);
+  function ws(off,s){for(var i=0;i<s.length;i++)v.setUint8(off+i,s.charCodeAt(i));}
+  ws(0,'RIFF');v.setUint32(4,36+ch.length*2,true);ws(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  ws(36,'data');v.setUint32(40,ch.length*2,true);
+  for(var i=0;i<ch.length;i++){var s=Math.max(-1,Math.min(1,ch[i]));v.setInt16(44+i*2,s*32767,true);}
+  return new Blob([buf],{type:'audio/wav'});
+}
+function downloadVoice(kind){
+  if(kind==='mp3'){
+    if(!voiceMP3){setStatus('အသံ အရင် ထုတ်ပါ (အဆင့် ၃)။','err');return;}
+    downloadBlob(voiceMP3,'recapflix-voice.mp3');
+  }else{
+    if(!voiceWAV){setStatus('အသံ အရင် ထုတ်ပါ (အဆင့် ၃)။','err');return;}
+    downloadBlob(voiceWAV,'recapflix-voice-timed.wav');
+  }
+  setStatus('အသံ ဒေါင်းပြီးပြီ ✓','ok');
+}
+
+/* device voices fallback */
+function loadDeviceVoices(){
+  if(!('speechSynthesis' in window)){$('deviceVoiceInfo').textContent='ဒီ Browser မှာ ဖုန်းအသံ စနစ် မပါပါ။';return;}
+  var voices=speechSynthesis.getVoices();
+  if(!voices.length)return;
+  var my=voices.filter(function(v){return /^my/i.test(v.lang);});
+  var sel=$('deviceVoiceSel');sel.innerHTML='';
+  voices.forEach(function(v,i){
+    var o=document.createElement('option');o.value=i;
+    o.textContent=(/^my/i.test(v.lang)?'★ ':'')+v.name+' ('+v.lang+')';
+    sel.appendChild(o);
+  });
+  if(my.length){sel.value=voices.indexOf(my[0]);$('deviceVoiceInfo').innerHTML='ဖုန်းထဲမှာ <b>မြန်မာအသံ '+my.length+' ခု</b> တွေ့ပါတယ် ★ — ရွေးပြီး ဖတ်ပြနိုင်ပါတယ်။ (ယောက်ျား/မိန်းမ အမျိုးအစားက ဖုန်းအသံပေါ် မူတည်ပါတယ်)';}
+  else $('deviceVoiceInfo').innerHTML='<b>သတိ —</b> ဖုန်းထဲမှာ မြန်မာအသံ မတွေ့ပါ။ ဖုန်း Settings → Text-to-speech မှာ မြန်မာအသံ Download လုပ်ပါ၊ ဒါမှမဟုတ် အပေါ်က Edge အသံ (သီဟ/နီလာ) ကို သုံးပါ။ မြန်မာစာကို တခြားဘာသာ အသံနဲ့ ဖတ်ရင် အသံထွက် မှားပါမယ်။';
+}
+if('speechSynthesis' in window){loadDeviceVoices();speechSynthesis.onvoiceschanged=loadDeviceVoices;}
+function speakDevice(){
+  if(!('speechSynthesis' in window)){setStatus('ဖုန်းအသံ စနစ် မပါပါ။','err');return;}
+  var list=cues.filter(function(c){return c.text.trim();});
+  var text=list.length?list.map(function(c){return c.text;}).join('။ '):'မင်္ဂလာပါ၊ RecapFlix ကနေ ကြိုဆိုပါတယ်။';
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(text);
+  var voices=speechSynthesis.getVoices();
+  var sel=voices[+$('deviceVoiceSel').value];
+  if(sel){u.voice=sel;u.lang=sel.lang;}
+  u.rate=1+(+$('rateRange').value)/100;
+  speechSynthesis.speak(u);
+  setStatus('ဖုန်းအသံနဲ့ ဖတ်ပြနေပါတယ်… (ဒီအသံကို ဖိုင်အဖြစ် ဒေါင်းလို့ မရပါ)','ok');
+}
+</script>
+<script>
+/* ---------- export dubbed video ---------- */
+var exporting=false,exportRecorder=null,exportRAF=null,exportCtx=null;
+function updateExportInfo(){
+  var el=$('exportInfo');if(!el)return;
+  var bits=[];
+  bits.push(videoFileObj?'Video ✓':'Video ✗ (အဆင့် ၁)');
+  bits.push(cues.length?'SRT '+cues.length+' ကြောင်း ✓':'SRT ✗ (အဆင့် ၂)');
+  bits.push(voiceBuffers.length?'အသံ ✓ ('+(voiceChoice==='thiha'?'သီဟ':'နီလာ')+')':'အသံ မထုတ်ရသေး — မူရင်း Video အသံနဲ့ ထုတ်မယ်');
+  el.textContent=bits.join(' · ');
+  el.className=(videoFileObj&&cues.length)?'good':'warn';
+}
+function wrapText(ctx,text,maxW){
+  var words=text.split(/\s+/),lines=[],line='';
+  words.forEach(function(w){
+    var test=line?line+' '+w:w;
+    if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=w;}
+    else line=test;
+  });
+  if(line)lines.push(line);
+  return lines;
+}
+function exportVideo(){
+  if(exporting)return;
+  if(!videoFileObj){setStatus('Video အရင် ရွေးပါ (အဆင့် ၁)။','err');goStep(1);return;}
+  if(!cues.length){setStatus('SRT အရင် ထည့်ပါ (အဆင့် ၂)။','err');goStep(2);return;}
+  if(!window.MediaRecorder){setStatus('ဒီ Browser က Video ထုတ်တာကို မထောက်ပံ့ပါ။ Chrome နဲ့ စမ်းပါ။','err');return;}
+  var resH=+$('resSel').value;
+  var vw=vid.videoWidth||1280,vh=vid.videoHeight||720;
+  var scale=resH/vh;
+  var cw=Math.round(vw*scale/2)*2,ch=resH;
+  if(cw>1920){cw=1920;ch=Math.round(1920*vh/vw/2)*2;}
+  var canvas=document.createElement('canvas');canvas.width=cw;canvas.height=ch;
+  var ctx=canvas.getContext('2d');
+  var stream=canvas.captureStream(30);
+  var AC=window.AudioContext||window.webkitAudioContext;
+  exportCtx=new AC();
+  var dest=exportCtx.createMediaStreamDestination();
+  var sources=[];
+  if(voiceBuffers.length){
+    voiceBuffers.forEach(function(b){
+      var src=exportCtx.createBufferSource();src.buffer=b.buffer;src.connect(dest);
+      sources.push({src:src,at:b.start});
+    });
+    vid.muted=true;
+  }else{
+    try{
+      var vs=vid.captureStream?vid.captureStream():vid.mozCaptureStream();
+      vs.getAudioTracks().forEach(function(t){stream.addTrack(t);});
+      vid.muted=false;
+    }catch(e){vid.muted=false;}
+  }
+  dest.stream.getAudioTracks().forEach(function(t){stream.addTrack(t);});
+  var mime='';
+  ['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].forEach(function(m){
+    if(!mime&&MediaRecorder.isTypeSupported(m))mime=m;
+  });
+  var chunks=[];
+  try{exportRecorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6000000}:undefined);}
+  catch(e){setStatus('Video ထုတ်တာ စမရပါ — '+e.message,'err');return;}
+  exportRecorder.ondataavailable=function(e){if(e.data.size)chunks.push(e.data);};
+  exportRecorder.onstop=function(){
+    exporting=false;cancelAnimationFrame(exportRAF);
+    $('exportBtn').classList.remove('hidden');$('stopExportBtn').classList.add('hidden');
+    vid.pause();vid.muted=false;
+    if(exportCtx)exportCtx.close();
+    var type=mime||'video/webm';
+    var blob=new Blob(chunks,{type:type});
+    var ext=type.indexOf('mp4')>-1?'mp4':'webm';
+    var url=URL.createObjectURL(blob);
+    var out=$('outVideo');out.src=url;out.classList.remove('hidden');
+    var dl=$('outDownload');dl.href=url;dl.download='recapflix-dubbed.'+ext;dl.classList.remove('hidden');
+    dl.textContent='⬇ Video ဒေါင်းမယ် ('+ext.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MB)';
+    setStatus('Dubbed Video ထုတ်ပြီးပြီ ✓ အောက်က ခလုတ်နဲ့ ဒေါင်းပါ။','ok');
+    out.scrollIntoView({behavior:'smooth',block:'center'});
+  };
+  function draw(){
+    if(!exporting)return;
+    ctx.fillStyle='#000';ctx.fillRect(0,0,cw,ch);
+    try{ctx.filter=filterCSS();}catch(e){}
+    var dw=cw*zoom.scale,dh=ch*zoom.scale;
+    var dx=(cw-dw)/2+zoom.x/100*cw,dy=(ch-dh)/2+zoom.y/100*ch;
+    ctx.drawImage(vid,dx,dy,dw,dh);
+    try{ctx.filter='none';}catch(e){}
+    var t=vid.currentTime,c=null;
+    for(var i=0;i<cues.length;i++){if(t>=cues[i].start&&t<=cues[i].end){c=cues[i];break;}}
+    if(c&&c.text.trim()){
+      var fs=Math.round(subStyle.size/22*ch*0.045);
+      ctx.font='700 '+fs+'px '+subStyle.font;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      var lines=wrapText(ctx,c.text.replace(/\n/g,' '),cw*0.88);
+      var lh=fs*1.45,blockH=lines.length*lh;
+      var y=subStyle.pos==='top'?ch*0.08+blockH/2:subStyle.pos==='middle'?ch*0.47:ch*0.94-blockH/2;
+      lines.forEach(function(line,li){
+        var ly=y-blockH/2+lh*(li+0.5);
+        var w=ctx.measureText(line).width;
+        ctx.fillStyle='rgba(0,0,0,'+subStyle.bg+')';
+        ctx.fillRect(cw/2-w/2-12,ly-lh/2+2,w+24,lh-4);
+        ctx.fillStyle=subStyle.color;
+        ctx.shadowColor='#000';ctx.shadowBlur=4;
+        ctx.fillText(line,cw/2,ly);
+        ctx.shadowBlur=0;
+      });
+    }
+    setStatus('Video ထုတ်နေပါတယ်… '+fmt(vid.currentTime)+' / '+fmt(vid.duration)+' — Screen ပိတ်မထားပါနဲ့။');
+    exportRAF=requestAnimationFrame(draw);
+  }
+  exporting=true;
+  $('exportBtn').classList.add('hidden');$('stopExportBtn').classList.remove('hidden');
+  vid.pause();vid.currentTime=0;
+  var started=false;
+  function begin(){
+    if(started)return;started=true;
+    exportRecorder.start(500);
+    var t0=exportCtx.currentTime+0.15;
+    sources.forEach(function(s){try{s.src.start(t0+s.at);}catch(e){}});
+    vid.play();
+    draw();
+  }
+  vid.addEventListener('seeked',function h(){vid.removeEventListener('seeked',h);begin();});
+  setTimeout(begin,900);
+  vid.onended=function(){if(exporting&&exportRecorder.state!=='inactive')exportRecorder.stop();};
+}
+function stopExport(){
+  if(exportRecorder&&exportRecorder.state!=='inactive')exportRecorder.stop();
+}
+
+/* ---------- caption ---------- */
+function makeCaption(){
+  var title=$('movieTitle').value.trim()||'ဒီရုပ်ရှင်';
+  var first=cues.length&&cues[0].text?cues[0].text.replace(/\n/g,' '):'';
+  var cap='🎬 '+title+' — မြန်မာ Recap\n\n'+(first?first+'\n\n':'')+'ဇာတ်လမ်း အပြည့်အစုံကို ဒီ Video ထဲမှာ ကြည့်လိုက်ပါ။ နောက်ထပ် Recap တွေ အတွက် Follow လုပ်ထားပါ။\n\n#MovieRecap #MyanmarRecap #RecapFlix #ရုပ်ရှင်ဇာတ်လမ်း #MovieSummary';
+  var out=$('captionOut');out.value=cap;out.classList.remove('hidden');
+  $('copyCaptionBtn').classList.remove('hidden');
+}
+updateExportInfo();
+</script>
+</body>
+</html>
