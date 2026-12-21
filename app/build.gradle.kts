@@ -20,6 +20,11 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // Phone-only arm64 build: much smaller APK to download
+    ndk {
+      abiFilters += "arm64-v8a"
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
