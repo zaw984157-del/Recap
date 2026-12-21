@@ -295,10 +295,7 @@ fun MyaRecapApp(viewModel: StudioViewModel = viewModel()) {
                 onToneChange = viewModel::updateRecapTone,
                 onMinutesChange = viewModel::updateRecapMinutes,
                 onGenerate = viewModel::generateRecapScript,
-                onSendToVoice = { text ->
-                    viewModel.updateVoiceScript(text)
-                    viewModel.navigateTo(ScreenRoute.VOICE_STUDIO)
-                },
+                onSendToVoice = { text -> viewModel.sendRecapToVoiceStudio(text) },
                 onBack = viewModel::navigateBack
             )
 

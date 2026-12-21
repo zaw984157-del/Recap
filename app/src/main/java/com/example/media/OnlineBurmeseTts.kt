@@ -126,10 +126,11 @@ object OnlineBurmeseTts {
         }
 
         // 2) Fallback: Free Cloud Burmese MP3 TTS (super reliable, zero voice pack needed!)
-        if (mp3Bytes == null) {
+        if (mp3Bytes == null && voice != BurmeseVoiceOption.THIHA) {
+            // Google fallback is female-only; never use it to fake the male voice.
             mp3Bytes = tryCloudBurmeseMp3(cleanText)
             if (mp3Bytes != null && mp3Bytes.size > 512) {
-                engineLabel = "Free Burmese Cloud MP3"
+                engineLabel = "Google Cloud MP3 (Edge မရပါ: ${lastError ?: "unknown"})"
             } else {
                 mp3Bytes = null
             }
@@ -167,7 +168,6 @@ object OnlineBurmeseTts {
         val url = if (useV2) {
             "wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1" +
                 "?Ocp-Apim-Subscription-Key=$TRUSTED_CLIENT_TOKEN" +
-                "&ConnectionId=$connId" +
                 "&Sec-MS-GEC=${generateSecMsGecV2()}" +
                 "&Sec-MS-GEC-Version=2-$CHROMIUM_FULL_VERSION"
         } else {
@@ -209,21 +209,20 @@ object OnlineBurmeseTts {
 
         val listener = object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                val ts = isoTimestamp()
-                val configPayload = "X-Timestamp:$ts\r\n" +
-                    "Content-Type:application/json; charset=utf-8\r\n" +
+                val configPayload = "Content-Type:application/json; charset=utf-8\r\n" +
                     "Path:speech.config\r\n\r\n" +
-                    """{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}"""
+                    """{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"true"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}"""
                 webSocket.send(configPayload)
 
                 val escaped = escapeXml(text)
-                val ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='my-MM'>" +
-                    "<voice name='$voiceName'><prosody pitch='$pitchStr' rate='$rateStr' volume='+0%'>" +
+                val prosodyRate = if (ratePct == 0) "default" else rateStr
+                val prosodyPitch = if (pitchHz == 0) "default" else pitchStr
+                val ssml = "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"my-MM\">" +
+                    "<voice name=\"$voiceName\"><prosody rate=\"$prosodyRate\" pitch=\"$prosodyPitch\" volume=\"default\">" +
                     escaped +
                     "</prosody></voice></speak>"
                 val ssmlPayload = "X-RequestId:$reqId\r\n" +
                     "Content-Type:application/ssml+xml\r\n" +
-                    "X-Timestamp:${ts}Z\r\n" +
                     "Path:ssml\r\n\r\n" +
                     ssml
                 webSocket.send(ssmlPayload)
@@ -282,7 +281,7 @@ object OnlineBurmeseTts {
         val combined = ByteArrayOutputStream()
         var successCount = 0
 
-        for (chunk in chunks.take(16)) {
+        for (chunk in chunks) {
             try {
                 val encoded = URLEncoder.encode(chunk, "UTF-8")
                 val url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=my&client=tw-ob&q=$encoded"

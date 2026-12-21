@@ -846,13 +846,31 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             fileBaseName = "MyaRecap_Voice_${System.currentTimeMillis() / 1000}",
             voiceOption = voice
         ) { savedPath, engineLabel ->
+            if (savedPath != null) exportCurrentSrt()
             _uiState.update {
                 it.copy(
-                    voiceExportMessage = savedPath?.let { p -> "Saved MP3: $p (${engineLabel ?: "AI"})" }
+                    voiceExportMessage = savedPath?.let { p -> "Saved MP3 + SRT subtitle: $p (${engineLabel ?: "AI"})" }
                         ?: "Internet / VPN ဖွင့်ပြီး ပြန်စမ်းပေးပါ။"
                 )
             }
         }
+    }
+
+    /** Recap script -> Voice Studio + timed subtitle segments so SRT matches the voice. */
+    fun sendRecapToVoiceStudio(text: String) {
+        val lines = text.replace("\r\n", "\n")
+            .split(Regex("(?<=[။\\n.!?])"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        var cursorMs = 0L
+        val timed = lines.mapIndexed { i, line ->
+            val durMs = (line.length * 85L).coerceIn(1400L, 9000L)
+            val seg = SubtitleSegment(i + 1, cursorMs, cursorMs + durMs, line, line)
+            cursorMs += durMs + 120L
+            seg
+        }
+        _uiState.update { it.copy(voiceScript = text, segments = timed) }
+        navigateTo(ScreenRoute.VOICE_STUDIO)
     }
 
     fun sendSubtitlesToVoiceStudio() {
