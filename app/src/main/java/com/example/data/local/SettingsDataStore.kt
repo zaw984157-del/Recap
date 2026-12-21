@@ -24,6 +24,7 @@ class SettingsDataStore(private val context: Context) {
         val AUTO_GENERATE_VOICE = booleanPreferencesKey("auto_generate_voice")
         val DEFAULT_WATERMARK = stringPreferencesKey("default_watermark")
         val DEFAULT_ASPECT = stringPreferencesKey("default_aspect")
+        val GEMINI_API_KEY = stringPreferencesKey("gemini_api_key")
     }
 
     val settingsFlow: Flow<AiSettings> = context.studioDataStore.data.map { prefs ->
@@ -49,7 +50,8 @@ class SettingsDataStore(private val context: Context) {
             oneTapAuto = prefs[Keys.ONE_TAP_AUTO] ?: true,
             autoGenerateVoice = prefs[Keys.AUTO_GENERATE_VOICE] ?: true,
             defaultWatermark = prefs[Keys.DEFAULT_WATERMARK] ?: "@MyaRecap",
-            defaultAspectRatio = aspect
+            defaultAspectRatio = aspect,
+            geminiApiKey = prefs[Keys.GEMINI_API_KEY] ?: ""
         )
     }
 
@@ -62,6 +64,7 @@ class SettingsDataStore(private val context: Context) {
             prefs[Keys.AUTO_GENERATE_VOICE] = settings.autoGenerateVoice
             prefs[Keys.DEFAULT_WATERMARK] = settings.defaultWatermark
             prefs[Keys.DEFAULT_ASPECT] = settings.defaultAspectRatio.name
+            prefs[Keys.GEMINI_API_KEY] = settings.geminiApiKey
         }
     }
 }

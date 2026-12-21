@@ -8,6 +8,7 @@ import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -18,6 +19,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.net.URLEncoder
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -66,7 +69,12 @@ data class TtsAudioResult(
  */
 object OnlineBurmeseTts {
     private const val TRUSTED_CLIENT_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4"
-    private const val CHROMIUM_FULL_VERSION = "130.0.2849.68"
+    private const val CHROMIUM_FULL_VERSION = "143.0.3650.75"
+
+    /** Last Edge TTS failure detail, shown to the user instead of failing silently. */
+    @Volatile
+    var lastError: String? = null
+        private set
     private const val WIN_EPOCH_OFFSET_SEC = 11644473600L
 
     private val client = OkHttpClient.Builder()
@@ -91,11 +99,27 @@ object OnlineBurmeseTts {
         var mp3Bytes: ByteArray? = null
         var engineLabel = ""
 
-        // 1) Try Microsoft Edge Neural Burmese AI voice (Nilar / Thiha) first
+        // 1) Try Microsoft Edge Neural Burmese AI voice (Nilar / Thiha) first.
+        // Long scripts are split into <=300 char chunks; every chunk must
+        // succeed or we fall through to the Google MP3 fallback as a whole,
+        // so voices never mix inside one file.
         if (!voice.preferCloudMp3) {
-            mp3Bytes = tryEdgeNeuralTts(cleanText, voice.edgeVoiceName, pitch, rate)
-            if (mp3Bytes != null && mp3Bytes.size > 512) {
+            val chunks = splitBurmeseChunks(cleanText, maxChars = 300)
+            val combined = ByteArrayOutputStream()
+            var allChunksOk = chunks.isNotEmpty()
+            for (chunk in chunks) {
+                val part = tryEdgeNeuralTts(chunk, voice.edgeVoiceName, pitch, rate, useV2 = true)
+                    ?: tryEdgeNeuralTts(chunk, voice.edgeVoiceName, pitch, rate, useV2 = false)
+                if (part == null || part.size <= 256) {
+                    allChunksOk = false
+                    break
+                }
+                combined.write(part)
+            }
+            if (allChunksOk && combined.size() > 512) {
+                mp3Bytes = combined.toByteArray()
                 engineLabel = "Edge Neural AI (${voice.shortLabel})"
+                lastError = null
             } else {
                 mp3Bytes = null
             }
@@ -132,27 +156,42 @@ object OnlineBurmeseTts {
         text: String,
         voiceName: String,
         pitch: Float,
-        rate: Float
-    ): ByteArray? = suspendCancellableCoroutine { cont ->
+        rate: Float,
+        useV2: Boolean
+    ): ByteArray? = withTimeoutOrNull(25_000L) {
+        suspendCancellableCoroutine { cont ->
         val connId = UUID.randomUUID().toString().replace("-", "")
         val reqId = UUID.randomUUID().toString().replace("-", "")
-        val secMsGec = generateSecMsGec()
-        val url = "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1" +
-            "?TrustedClientToken=$TRUSTED_CLIENT_TOKEN" +
-            "&Sec-MS-GEC=$secMsGec" +
-            "&Sec-MS-GEC-Version=1-$CHROMIUM_FULL_VERSION" +
-            "&ConnectionId=$connId"
+        // Since Oct 2026 Microsoft migrated Edge Read Aloud to a v2 endpoint
+        // with a new Sec-MS-GEC token format; the old v1 handshake gets 403.
+        val url = if (useV2) {
+            "wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1" +
+                "?Ocp-Apim-Subscription-Key=$TRUSTED_CLIENT_TOKEN" +
+                "&ConnectionId=$connId" +
+                "&Sec-MS-GEC=${generateSecMsGecV2()}" +
+                "&Sec-MS-GEC-Version=2-$CHROMIUM_FULL_VERSION"
+        } else {
+            "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1" +
+                "?TrustedClientToken=$TRUSTED_CLIENT_TOKEN" +
+                "&Sec-MS-GEC=${generateSecMsGec()}" +
+                "&Sec-MS-GEC-Version=1-$CHROMIUM_FULL_VERSION" +
+                "&ConnectionId=$connId"
+        }
 
-        val request = Request.Builder()
+        val requestBuilder = Request.Builder()
             .url(url)
             .header("Pragma", "no-cache")
             .header("Cache-Control", "no-cache")
             .header("Origin", "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold")
+            .header("Accept-Language", "en-US,en;q=0.9")
             .header(
                 "User-Agent",
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0"
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0"
             )
-            .build()
+        if (useV2) {
+            requestBuilder.header("Host", "speech.platform.bing.com")
+        }
+        val request = requestBuilder.build()
 
         val audioOut = ByteArrayOutputStream()
         var finished = false
@@ -177,7 +216,7 @@ object OnlineBurmeseTts {
                     """{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}"""
                 webSocket.send(configPayload)
 
-                val escaped = escapeXml(text.take(1500))
+                val escaped = escapeXml(text)
                 val ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='my-MM'>" +
                     "<voice name='$voiceName'><prosody pitch='$pitchStr' rate='$rateStr' volume='+0%'>" +
                     escaped +
@@ -212,6 +251,11 @@ object OnlineBurmeseTts {
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                lastError = if (response != null) {
+                    "Edge TTS HTTP ${response.code}"
+                } else {
+                    "Edge TTS: ${t.localizedMessage ?: "connection failed"}"
+                }
                 complete(null)
             }
 
@@ -224,6 +268,7 @@ object OnlineBurmeseTts {
         val ws = client.newWebSocket(request, listener)
         cont.invokeOnCancellation {
             runCatching { ws.cancel() }
+        }
         }
     }
 
@@ -330,6 +375,101 @@ object OnlineBurmeseTts {
         val strToHash = "$ticks$TRUSTED_CLIENT_TOKEN"
         val digest = MessageDigest.getInstance("SHA-256").digest(strToHash.toByteArray(Charsets.US_ASCII))
         return digest.joinToString("") { "%02X".format(it) }
+    }
+
+    /**
+     * Sec-MS-GEC v2 token (CS64-SHA256), ported from the open-source
+     * edge-tts / node-edge-tts implementations after Microsoft's
+     * October 2026 handshake change.
+     */
+    private fun generateSecMsGecV2(): String {
+        var ticks = (System.currentTimeMillis() / 1000L) + WIN_EPOCH_OFFSET_SEC
+        ticks -= (ticks % 300L)
+        ticks *= 10_000_000L
+        val data = "$ticks$TRUSTED_CLIENT_TOKEN".toByteArray(Charsets.US_ASCII)
+        val prefix = "Copyright (C) Microsoft Corporation. All rights reserved."
+            .toByteArray(Charsets.US_ASCII)
+        val sha = MessageDigest.getInstance("SHA-256").apply {
+            update(prefix)
+            update(data)
+        }.digest()
+        val cs64Hex = cs64Digest(data, sha).joinToString("") { "%02X".format(it) }
+        val shaHex = sha.joinToString("") { "%02X".format(it) }
+        return "$cs64Hex-$shaHex"
+    }
+
+    private fun rol16(x: Int): Int = (x shl 16) or (x ushr 16)
+
+    private fun cs64Digest(data: ByteArray, shaDigest: ByteArray): ByteArray {
+        val coefficients = arrayOf(
+            intArrayOf(0xE82E91B1.toInt(), 0xB32700D0.toInt()),
+            intArrayOf(0x44DE24C6, 0x88DFF51D.toInt()),
+            intArrayOf(0x3BEB65BC, 0x29514038),
+            intArrayOf(0xC89C5933.toInt(), 0xB328CBDF.toInt()),
+            intArrayOf(0x8D1EC211.toInt(), 0xD405B4D5.toInt()),
+            intArrayOf(0x314EF5D5, 0x26E55F3C),
+            intArrayOf(0xE92491B1.toInt(), 0x607801C6),
+            intArrayOf(0xF0A5B9D5.toInt(), 0x82B2C1FB.toInt()),
+            intArrayOf(0x06064CF3, 0xFA51A3DA.toInt()),
+            intArrayOf(0xDA79FA60.toInt(), 0x207CC464),
+            intArrayOf(0xBED20560.toInt(), 0x3C3C74F3),
+            intArrayOf(0x89F9C9F8.toInt(), 0xD2D14B61.toInt()),
+            intArrayOf(0x35FA38C6, 0xBB04A2C1.toInt()),
+            intArrayOf(0xCB49E3C6.toInt(), 0xC5626167)
+        )
+        val shaBuf = ByteBuffer.wrap(shaDigest).order(ByteOrder.LITTLE_ENDIAN)
+        val keyA = shaBuf.getInt(0) or 1
+        val keyB = shaBuf.getInt(4) or 1
+        val factors = intArrayOf(keyA * 0x82893933.toInt(), keyB * 0x82893933.toInt())
+        val terms = coefficients.mapIndexed { i, c -> c[0] * factors[i % 2] }.toMutableList()
+        val offsets = coefficients.map { it[1] }.toMutableList()
+
+        val padded = ByteArray(((data.size + 1 + 7) / 8) * 8)
+        System.arraycopy(data, 0, padded, 1, data.size)
+        val paddedBuf = ByteBuffer.wrap(padded).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until padded.size / 4) {
+            val word = paddedBuf.getInt(i * 4)
+            var term = word * (if (i % 2 == 0) keyA else keyB)
+            var offset = rol16(word) * (if (i % 2 == 0) 0xEF0569FB.toInt() else 0xC31713DB.toInt())
+            if (i == 0) {
+                term += 0xF2F90B1A.toInt() * factors[0]
+                offset += 0x0B1A0000
+            }
+            terms.add(term)
+            offsets.add(offset)
+        }
+
+        var swapAcc = 0
+        var swapLast = 0
+        var state = 0
+        var acc = 0
+        var i = 0
+        while (i < terms.size) {
+            val x = terms[i]
+            val y = terms[i + 1]
+            var t = rol16(offsets[i] + x)
+            var q = t * 0x76F50F34
+            swapAcc += rol16(q) * 0xC3EFEA97.toInt() + q
+            t = rol16(offsets[i + 1] + y)
+            q = t * 0x1881CE3C
+            swapLast = rol16(q) * 0x35BD1EC9 + q
+            swapAcc += swapLast
+            state = state * keyA + x
+            for (k in intArrayOf(0xCF98B111.toInt(), 0x87085B9F.toInt(), 0x12CEB96D, 0x257E1D83)) {
+                state = rol16(state) * k
+            }
+            acc += state
+            t = state * keyB + y
+            t = rol16(t) * 0xA27416F5.toInt()
+            t = rol16(t) * 0xD38396FF.toInt()
+            state = rol16(rol16(t) * 0x7C932B89) * 0xBFA49F69.toInt()
+            acc += state
+            i += 2
+        }
+        val result = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
+        result.putInt(swapLast xor state)
+        result.putInt(swapAcc xor acc)
+        return result.array()
     }
 
     private fun isoTimestamp(): String {

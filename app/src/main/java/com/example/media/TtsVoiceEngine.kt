@@ -126,7 +126,7 @@ class TtsVoiceEngine(private val context: Context) {
                     _statusMessage.value = "Voice playback failed — check internet or VPN."
                 }
             } else {
-                _statusMessage.value = "မြန်မာအသံ ဆာဗာ ချိတ်ဆက်မရပါ — Internet / VPN စစ်ဆေးပြီး ပြန်နှိပ်ပါ။"
+                _statusMessage.value = "မြန်မာအသံ ဆာဗာ ချိတ်ဆက်မရပါ (${OnlineBurmeseTts.lastError ?: "unknown"}) — Internet / VPN စစ်ဆေးပြီး ပြန်နှိပ်ပါ။"
             }
         }
     }
@@ -171,7 +171,7 @@ class TtsVoiceEngine(private val context: Context) {
                     onComplete(wavPath, if (wavPath != null) "Local Burmese TTS (WAV)" else null)
                 }
             } else {
-                _statusMessage.value = "အသံဖိုင်ထုတ်မရပါ — Internet / VPN ဖွင့်ပြီး ပြန်စမ်းပါ။"
+                _statusMessage.value = "အသံဖိုင်ထုတ်မရပါ (${OnlineBurmeseTts.lastError ?: "unknown"}) — Internet / VPN ဖွင့်ပြီး ပြန်စမ်းပါ။"
                 onComplete(null, null)
             }
         }

@@ -240,6 +240,58 @@ object MediaEngine {
     /**
      * Real lossless audio track extraction using MediaExtractor + MediaMuxer.
      */
+    /**
+     * Extracts the audio track to a cache .m4a file and returns it for
+     * speech-to-text upload. Caller owns the returned file.
+     */
+    suspend fun extractAudioToCacheFile(
+        context: Context,
+        sourceUri: Uri
+    ): File? = withContext(Dispatchers.IO) {
+        val tempIn = copyUriToCache(context, sourceUri, "stt_src.mp4") ?: return@withContext null
+        val tempOut = File(context.cacheDir, "stt_audio.m4a")
+        if (tempOut.exists()) tempOut.delete()
+        var extractor: MediaExtractor? = null
+        var muxer: MediaMuxer? = null
+        try {
+            extractor = MediaExtractor()
+            extractor.setDataSource(tempIn.absolutePath)
+            var audioIdx = -1
+            for (i in 0 until extractor.trackCount) {
+                val fmt = extractor.getTrackFormat(i)
+                if (fmt.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/")) {
+                    audioIdx = i
+                    break
+                }
+            }
+            if (audioIdx < 0) return@withContext null
+            extractor.selectTrack(audioIdx)
+            val format = extractor.getTrackFormat(audioIdx)
+            muxer = MediaMuxer(tempOut.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val muxTrack = muxer.addTrack(format)
+            muxer.start()
+            val buffer = ByteBuffer.allocate(512 * 1024)
+            val info = MediaCodec.BufferInfo()
+            while (true) {
+                info.offset = 0
+                info.size = extractor.readSampleData(buffer, 0)
+                if (info.size < 0) break
+                info.presentationTimeUs = extractor.sampleTime
+                info.flags = mapSampleFlagsToCodecFlags(extractor.sampleFlags)
+                muxer.writeSampleData(muxTrack, buffer, info)
+                extractor.advance()
+            }
+            muxer.stop()
+            if (tempOut.exists() && tempOut.length() > 0L) tempOut else null
+        } catch (_: Exception) {
+            null
+        } finally {
+            try { extractor?.release() } catch (_: Exception) {}
+            try { muxer?.release() } catch (_: Exception) {}
+            tempIn.delete()
+        }
+    }
+
     suspend fun extractAudioTrackLossless(
         context: Context,
         sourceUri: Uri,

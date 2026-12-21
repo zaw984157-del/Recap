@@ -298,7 +298,10 @@ class StudioAiRepository : AiRepository {
         targetMinutes: Int,
         settings: AiSettings
     ): AiResponse<String> = withContext(Dispatchers.IO) {
-        val cleanInput = sourceNotes.trim().ifBlank { "ဇာတ်လမ်းအကျဉ်း ရေးသားရန် အကြောင်းအရာ" }
+        val cleanInput = sourceNotes.trim()
+        if (cleanInput.isBlank()) {
+            return@withContext AiResponse.Error("Script ထုတ်ရန် Transcript (သို့) ဇာတ်လမ်းမှတ်စု အရင်ထည့်ပေးပါ။ Video ထည့်ပြီး စာတန်းထုတ်ပြီးမှ Recap ထုတ်နိုင်ပါမည်။")
+        }
         when (settings.mode) {
             AiEngineMode.LOCAL_LAN_LLM -> {
                 val baseUrl = normalizeLocalBaseUrl(settings.localServerUrl)
@@ -327,22 +330,18 @@ class StudioAiRepository : AiRepository {
                 try {
                     val prompt = """
                         Write a short engaging Burmese (Myanmar Unicode) movie recap narration script (tone: $tone, length: about $targetMinutes minutes).
-                        Story notes: $cleanInput
+                        Base the script ONLY on the transcript/notes below. Do not invent characters, names or events that are not in it.
+                        Transcript/notes: $cleanInput
                         Structure with [Hook], [Main Story], [Climax], [Ending CTA]. Respond in natural spoken Burmese only.
                     """.trimIndent()
                     val reply = callPollinationsText(prompt)
                     if (reply.isNotBlank() && reply.length > 40) {
                         AiResponse.Success(reply, "Pollinations Free AI Server", false)
                     } else {
-                        buildFallbackRecapScript(cleanInput, tone, targetMinutes, "Offline Template (Server returned empty)")
+                        AiResponse.Error("AI Server က Script ပြန်မပေးပါ။ ခဏနေမှ ပြန်စမ်းပါ (သို့) VPN ဖွင့်စမ်းပါ။")
                     }
-                } catch (_: Exception) {
-                    buildFallbackRecapScript(
-                        cleanInput,
-                        tone,
-                        targetMinutes,
-                        "Offline Template (Free AI server busy/unreachable — try again or use VPN)"
-                    )
+                } catch (e: Exception) {
+                    AiResponse.Error("AI Server ချိတ်ဆက်မရပါ: ${friendlyNetworkError(e)}\nTemplate Script အစားထိုး မထုတ်ပေးပါ။ Internet/VPN စစ်ပြီး ပြန်စမ်းပါ။")
                 }
             }
 

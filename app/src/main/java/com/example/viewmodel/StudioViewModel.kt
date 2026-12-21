@@ -11,6 +11,7 @@ import com.example.R
 import com.example.data.ai.AiRepository
 import com.example.data.ai.AiResponse
 import com.example.data.ai.FreeServerCheckResult
+import com.example.data.ai.GeminiTranscriber
 import com.example.data.ai.MyanmarOfflineGlossary
 import com.example.data.ai.StudioAiRepository
 import com.example.data.local.MyaRecapDatabase
@@ -76,7 +77,7 @@ data class StudioUiState(
     val videoMeta: VideoMetadataInfo = VideoMetadataInfo(),
     val waveformPeaks: List<Float> = List(42) { 0.35f },
     val extractedFrames: List<Pair<Long, Bitmap>> = emptyList(),
-    val segments: List<SubtitleSegment> = defaultSampleSegments(),
+    val segments: List<SubtitleSegment> = emptyList(),
     val blurBoxes: List<BlurBox> = listOf(BlurBox(id = 1)),
     val activeBlurIndex: Int = 0,
     val visual: VisualSettings = VisualSettings(),
@@ -96,12 +97,12 @@ data class StudioUiState(
     val isGeneratingVoiceOver: Boolean = false,
     val voiceOverProgress: Int = 0,
     val voiceOverStatus: String = "Ready to generate Burmese voiceover",
-    val recapNotes: String = "ရှေးခေတ် တရုတ်ဒရာမာ — ညီအစ်ကိုနှစ်ဦး နန်းတွင်းလျှို့ဝှက်ချက်ကို ရှာဖွေရင်း ရန်သူတော်ဖြစ်သွားတဲ့ ဇာတ်လမ်း",
+    val recapNotes: String = "",
     val recapTone: String = "Dramatic Suspense",
     val recapMinutes: Int = 3,
     val recapOutput: String = "",
     val recapLoading: Boolean = false,
-    val captionTitle: String = "လျှို့ဝှက်ချက်ကြီး ပေါ်လာတဲ့ည",
+    val captionTitle: String = "",
     val generatedCaption: String = "",
     val generatedHashtags: String = "",
     val captionLoading: Boolean = false,
@@ -157,27 +158,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun seedInitialProjectIfEmpty() {
-        if (repository.count() == 0) {
-            val (cap, tags) = MyanmarOfflineGlossary.buildOfflineCaption("လျှို့ဝှက်နန်းတွင်း ညီနောင်")
-            repository.saveProject(
-                ProjectEntity(
-                    title = "လျှို့ဝှက်နန်းတွင်း ညီနောင် (Demo)",
-                    toolType = ToolType.SUBTITLES.name,
-                    videoUriString = null,
-                    videoFileName = "sample_drama_ep1.mp4",
-                    durationMs = 109_000L,
-                    width = 720,
-                    height = 1280,
-                    fileSizeBytes = 48_900_000L,
-                    segmentsJson = SrtUtils.toJson(defaultSampleSegments()),
-                    caption = cap,
-                    hashtags = tags,
-                    coverHeadline = "လူတိုင်းမသိသေးတဲ့ နန်းတွင်းလျှို့ဝှက်ချက်",
-                    coverHighlight = "လက်စားချေမယ့်ညမှာ ပြန်ဆုံကြသောအခါ",
-                    status = "Translated"
-                )
-            )
-        }
+        // No demo/sample project is seeded: projects must come from the user's own videos.
     }
 
     private fun loadSampleFrames() {
@@ -378,7 +359,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
 
-            val extractedSegments: List<SubtitleSegment> = if (realVideoUri != null) {
+            var sttError: String? = null
+            var extractedSegments: List<SubtitleSegment> = if (realVideoUri != null) {
                 SubtitleOcrEngine.extractSubtitles(
                     context = ctx,
                     videoUri = realVideoUri,
@@ -394,7 +376,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                         )
                     }
                 }
-            } else {
+            } else if (meta.isSampleDemo) {
+                // Explicit demo project only: sample lines are labelled as demo in the UI.
                 for (p in 10..100 step 15) {
                     delay(80)
                     _uiState.update { st ->
@@ -408,6 +391,37 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 }
                 defaultSampleSegments()
+            } else {
+                // Linked/remote video: never substitute sample lines for a real video.
+                sttError = "Link Video ကို တိုက်ရိုက်မဖတ်နိုင်သေးပါ။ Video ကို ဖုန်းထဲ Download လုပ်ပြီး ဖိုင်အနေနဲ့ ထည့်ပေးပါ။"
+                emptyList()
+            }
+
+            // No burned/embedded subtitles found: transcribe the actual speech
+            // with the user's free Gemini API key when one is saved.
+            if (extractedSegments.isEmpty() && realVideoUri != null) {
+                val geminiKey = aiSettings.value.geminiApiKey.trim()
+                if (geminiKey.isNotEmpty()) {
+                    _uiState.update { st ->
+                        st.copy(
+                            processing = st.processing.copy(
+                                percent = 55,
+                                isRunning = true,
+                                statusDetail = "စာတန်းမတွေ့လို့ အသံကနေ စာသားပြောင်းနေသည် (Gemini)..."
+                            )
+                        )
+                    }
+                    val audioFile = MediaEngine.extractAudioToCacheFile(ctx, realVideoUri)
+                    if (audioFile == null) {
+                        sttError = "Video ထဲက အသံဖိုင် ထုတ်မရပါ။"
+                    } else {
+                        when (val res = GeminiTranscriber.transcribeAudioFile(audioFile, geminiKey)) {
+                            is AiResponse.Success -> extractedSegments = res.data
+                            is AiResponse.Error -> sttError = res.message
+                        }
+                        audioFile.delete()
+                    }
+                }
             }
 
             if (extractedSegments.isNotEmpty()) {
@@ -434,9 +448,13 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                         processing = st.processing.copy(
                             percent = 100,
                             isRunning = false,
-                            statusDetail = "ဒီဗီဒီယိုထဲမှာ စာတန်း (Subtitle) မတွေ့ပါ — SRT ဖိုင်ထည့်ပါ (သို့) Editor ထဲမှာ ကိုယ်တိုင်ထည့်ပါ။"
+                            hasError = true,
+                            errorMessage = sttError,
+                            statusDetail = sttError
+                                ?: "ဒီဗီဒီယိုထဲမှာ စာတန်း (Subtitle) မတွေ့ပါ။ အသံကနေ စာသားပြောင်းရန် AI Engine မှာ Gemini API Key (အခမဲ့) ထည့်ပါ (သို့) SRT ဖိုင်ထည့်ပါ။"
                         ),
-                        toastMessage = "ဗီဒီယိုထဲ စာတန်းမတွေ့ပါ — SRT ဖိုင်ထည့်သုံးနိုင်ပါတယ်။"
+                        toastMessage = sttError
+                            ?: "စာတန်းမတွေ့ပါ — AI Engine မှာ Gemini API Key ထည့်ပြီး အသံကနေ စာသားပြောင်းနိုင်ပါတယ်။"
                     )
                 }
                 delay(700)
@@ -446,10 +464,15 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun startTranslationPipeline(overrideMode: AiEngineMode? = null) {
+        if (_uiState.value.segments.isEmpty()) {
+            showToast("ဘာသာပြန်ရန် စာတန်းမရှိသေးပါ။ Video ထည့်ပြီး စာတန်းထုတ်ပါ (သို့) SRT ဖိုင်ထည့်ပါ။")
+            navigateTo(ScreenRoute.EDITOR)
+            return
+        }
         pipelineJob?.cancel()
         navigateTo(ScreenRoute.TRANSLATE)
         pipelineJob = viewModelScope.launch {
-            val currentSegments = _uiState.value.segments.ifEmpty { defaultSampleSegments() }
+            val currentSegments = _uiState.value.segments
             val cfg = overrideMode?.let { aiSettings.value.copy(mode = it) } ?: aiSettings.value
             _uiState.update {
                 it.copy(
@@ -846,9 +869,26 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     fun generateRecapScript() {
         val st = _uiState.value
         val cfg = aiSettings.value
+        val transcript = st.segments.joinToString("\n") { seg ->
+            seg.translatedText.ifBlank { seg.sourceText }
+        }.trim()
+        val source = buildString {
+            if (transcript.isNotBlank()) {
+                appendLine("Video transcript:")
+                appendLine(transcript)
+            }
+            if (st.recapNotes.isNotBlank()) {
+                appendLine("Extra notes:")
+                appendLine(st.recapNotes.trim())
+            }
+        }.trim()
+        if (source.isBlank()) {
+            showToast("အရင် Video ထည့်ပြီး စာတန်း/Transcript ထုတ်ပါ (သို့) ဇာတ်လမ်းမှတ်စု ရေးထည့်ပါ။")
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(recapLoading = true) }
-            when (val res = aiRepository.generateRecapScript(st.recapNotes, st.recapTone, st.recapMinutes, cfg)) {
+            when (val res = aiRepository.generateRecapScript(source, st.recapTone, st.recapMinutes, cfg)) {
                 is AiResponse.Success -> _uiState.update {
                     it.copy(recapLoading = false, recapOutput = res.data, toastMessage = res.engineLabel)
                 }
@@ -966,7 +1006,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun reopenProject(project: ProjectEntity) {
-        val segments = SrtUtils.fromJson(project.segmentsJson).ifEmpty { defaultSampleSegments() }
+        val segments = SrtUtils.fromJson(project.segmentsJson)
         val tool = ToolType.entries.find { it.name == project.toolType } ?: ToolType.SUBTITLES
         _uiState.update {
             it.copy(

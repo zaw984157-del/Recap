@@ -233,7 +233,8 @@ data class AiSettings(
     val oneTapAuto: Boolean = true,
     val autoGenerateVoice: Boolean = true,
     val defaultWatermark: String = "@MyaRecap",
-    val defaultAspectRatio: AspectRatioOption = AspectRatioOption.RATIO_9_16
+    val defaultAspectRatio: AspectRatioOption = AspectRatioOption.RATIO_9_16,
+    val geminiApiKey: String = ""
 )
 
 data class ExportResult(

@@ -88,6 +88,7 @@ fun AiEngineScreen(
     val hasBurmeseTts by ttsEngine.hasBurmeseVoice.collectAsState()
     var serverUrl by remember(settings.localServerUrl) { mutableStateOf(settings.localServerUrl) }
     var modelName by remember(settings.localModelName) { mutableStateOf(settings.localModelName) }
+    var geminiKey by remember(settings.geminiApiKey) { mutableStateOf(settings.geminiApiKey) }
 
     val urlLooksInvalid = serverUrl.trim().isNotEmpty() &&
         !serverUrl.trim().startsWith("http://") &&
@@ -186,6 +187,52 @@ fun AiEngineScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = StudioInkMuted
                         )
+                    }
+                }
+            }
+        }
+
+        // Gemini Speech-to-Text (free API key from Google AI Studio)
+        item {
+            Surface(
+                color = StudioSurface,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.5.dp, if (settings.geminiApiKey.isNotBlank()) StudioLime else StudioOutline)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.CloudDone, contentDescription = null, tint = StudioLime)
+                        Spacer(Modifier.width(8.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Gemini Speech-to-Text (Video အသံ → စာသား)",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = StudioInk
+                            )
+                            Text(
+                                "Video ထဲမှာ စာတန်းမပါရင် မူရင်းအသံပြောတာတွေကို စာသားပြောင်းပေးမယ်။ " +
+                                    "Google AI Studio (aistudio.google.com) မှာ API Key အခမဲ့ ယူပြီး ဒီမှာ ထည့်ပါ။ " +
+                                    "Key က ဖုန်းထဲမှာပဲ သိမ်းထားပြီး Google ဆီကိုပဲ ပို့ပါတယ်။",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = StudioInkMuted
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = geminiKey,
+                        onValueChange = { geminiKey = it },
+                        label = { Text("Gemini API Key (အခမဲ့)") },
+                        placeholder = { Text("AIza...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("gemini_api_key_input")
+                    )
+                    Button(
+                        onClick = { onSaveSettings(settings.copy(geminiApiKey = geminiKey.trim())) },
+                        modifier = Modifier.fillMaxWidth().testTag("save_gemini_key_button"),
+                        colors = ButtonDefaults.buttonColors(containerColor = StudioLime, contentColor = StudioOnLime),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(if (settings.geminiApiKey.isNotBlank()) "Saved ✓ — Update Key" else "Save Gemini Key")
                     }
                 }
             }
